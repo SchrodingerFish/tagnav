@@ -1,0 +1,86 @@
+import { Edit, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+interface TagCardProps {
+  title: string;
+  description: string;
+  url: string;
+  category: string;
+  icon?: string;
+  onDelete: () => void;
+  onEdit: () => void;
+}
+
+export function TagCard({ title, description, url, category, icon, onDelete, onEdit }: TagCardProps) {
+  const [showMenu, setShowMenu] = useState(false);
+  const { t } = useTranslation();
+
+  const handleVisit = () => {
+    window.open(url, '_blank');
+  };
+
+  return (
+    <div 
+      onClick={handleVisit}
+      onMouseLeave={() => setShowMenu(false)}
+      className="group relative h-full bg-[var(--card-bg)] rounded-2xl p-5 border border-[var(--border-color)] hover:shadow-lg hover:border-[var(--primary)]/30 transition-all duration-300 flex flex-col cursor-pointer"
+    >
+      <div className="flex items-start justify-between mb-4">
+        <div className="w-12 h-12 rounded-xl bg-[var(--secondary)] flex items-center justify-center text-2xl shadow-inner">
+          {icon || '🔗'}
+        </div>
+        <div className="relative">
+          <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowMenu(!showMenu);
+            }}
+            className="p-2 hover:bg-[var(--secondary)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--foreground)] opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+          >
+            <MoreHorizontal className="w-5 h-5" />
+          </button>
+          
+          {showMenu && (
+            <div className="absolute right-0 mt-2 w-32 bg-[var(--card-bg)] rounded-xl shadow-xl border border-[var(--border-color)] z-10 overflow-hidden animate-in fade-in zoom-in duration-200">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit();
+                  setShowMenu(false);
+                }}
+                className="w-full px-4 py-2.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
+              >
+                <Edit className="w-4 h-4" />
+                {t('common.edit')}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                  setShowMenu(false);
+                }}
+                className="w-full px-4 py-2.5 text-left text-sm text-red-500 hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                {t('common.delete')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="flex-1">
+        <h3 className="font-semibold text-lg mb-1 text-[var(--foreground)] line-clamp-1" title={title}>{title}</h3>
+        <p className="text-xs font-medium text-[var(--muted)] mb-2 uppercase tracking-wider">{category}</p>
+        <p className="text-sm text-[var(--muted)] line-clamp-2 leading-relaxed">{description}</p>
+      </div>
+
+      <div className="mt-auto pt-2 flex justify-center">
+        <span className="text-xs font-medium text-[var(--muted)] group-hover:text-[var(--primary)] flex items-center gap-1 transition-colors bg-[var(--secondary)]/50 px-3 py-1 rounded-full group-hover:bg-[var(--primary)]/10">
+          {t('common.visit')} <ExternalLink className="w-3 h-3" />
+        </span>
+      </div>
+    </div>
+  );
+}

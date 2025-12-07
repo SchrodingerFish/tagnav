@@ -1,0 +1,70 @@
+{
+  "navbar": {
+    "title": "TagNav",
+    "search": "搜索标签...",
+    "newTag": "新建标签",
+    "theme": "切换主题",
+    "language": "语言"
+  },
+  "search": {
+    "placeholder": {
+      "tags": "搜索您的标签...",
+      "google": "使用 Google 搜索...",
+      "baidu": "使用百度搜索...",
+      "duckduckgo": "使用 DuckDuckGo 搜索..."
+    },
+    "button": "搜索"
+  },
+  "category": {
+    "all": "全部",
+    "new": "新建分类",
+    "deleteConfirm": "确定要删除这个分类吗？该分类下的所有标签将保留但变为未分类。",
+    "deleteSuccess": "分类删除成功",
+    "deleteError": "删除分类失败，可能是默认分类或受保护。",
+    "modal": {
+      "title": "新建分类",
+      "nameLabel": "分类名称",
+      "namePlaceholder": "例如：开发、设计",
+      "sortLabel": "排序权重",
+      "sortPlaceholder": "0",
+      "submit": "创建分类",
+      "submitting": "创建中..."
+    }
+  },
+  "tag": {
+    "edit": "编辑标签",
+    "new": "新建标签",
+    "deleteConfirm": "确定要删除这个标签吗？",
+    "delete": "删除",
+    "modal": {
+      "titleLabel": "标题",
+      "titlePlaceholder": "标签名称",
+      "urlLabel": "链接",
+      "urlPlaceholder": "https://example.com",
+      "categoryLabel": "分类",
+      "iconLabel": "图标 (Emoji)",
+      "iconPlaceholder": "🔗",
+      "descLabel": "描述",
+      "descPlaceholder": "可选描述...",
+      "submit": "保存标签",
+      "submitting": "保存中..."
+    }
+  },
+  "common": {
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除",
+    "edit": "编辑",
+    "visit": "访问",
+    "errorTitle": "错误",
+    "successTitle": "成功",
+    "warningTitle": "提示",
+    "infoTitle": "信息",
+    "confirm": "确认",
+    "close": "关闭",
+    "deleteSuccess": "删除成功",
+    "saveSuccess": "保存成功",
+    "createSuccess": "创建成功",
+    "saveError": "保存失败"
+  }
+}

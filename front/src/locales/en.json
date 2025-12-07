@@ -1,0 +1,70 @@
+{
+  "navbar": {
+    "title": "TagNav",
+    "search": "Search tags...",
+    "newTag": "New Tag",
+    "theme": "Toggle Theme",
+    "language": "Language"
+  },
+  "search": {
+    "placeholder": {
+      "tags": "Search your tags...",
+      "google": "Search with Google...",
+      "baidu": "Search with Baidu...",
+      "duckduckgo": "Search with DuckDuckGo..."
+    },
+    "button": "Search"
+  },
+  "category": {
+    "all": "All",
+    "new": "New Category",
+    "deleteConfirm": "Are you sure you want to delete this category? All tags in this category will remain but become uncategorized.",
+    "deleteSuccess": "Category deleted successfully",
+    "deleteError": "Failed to delete category. It might be the default category or protected.",
+    "modal": {
+      "title": "New Category",
+      "nameLabel": "Category Name",
+      "namePlaceholder": "e.g., Development, Design",
+      "sortLabel": "Sort Order",
+      "sortPlaceholder": "0",
+      "submit": "Create Category",
+      "submitting": "Creating..."
+    }
+  },
+  "tag": {
+    "edit": "Edit Tag",
+    "new": "New Tag",
+    "deleteConfirm": "Are you sure you want to delete this tag?",
+    "delete": "Delete",
+    "modal": {
+      "titleLabel": "Title",
+      "titlePlaceholder": "Tag Name",
+      "urlLabel": "URL",
+      "urlPlaceholder": "https://example.com",
+      "categoryLabel": "Category",
+      "iconLabel": "Icon (Emoji)",
+      "iconPlaceholder": "🔗",
+      "descLabel": "Description",
+      "descPlaceholder": "Optional description...",
+      "submit": "Save Tag",
+      "submitting": "Saving..."
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "visit": "Visit",
+    "errorTitle": "Error",
+    "successTitle": "Success",
+    "warningTitle": "Warning",
+    "infoTitle": "Information",
+    "confirm": "Confirm",
+    "close": "Close",
+    "deleteSuccess": "Deleted successfully",
+    "saveSuccess": "Saved successfully",
+    "createSuccess": "Created successfully",
+    "saveError": "Failed to save"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "navbar": {
+    "title": "TagNav",
+    "search": "태그 검색...",
+    "newTag": "새 태그",
+    "theme": "테마 전환",
+    "language": "언어"
+  },
+  "search": {
+    "placeholder": {
+      "tags": "태그 검색...",
+      "google": "Google 검색...",
+      "baidu": "Baidu 검색...",
+      "duckduckgo": "DuckDuckGo 검색..."
+    },
+    "button": "검색"
+  },
+  "category": {
+    "all": "전체",
+    "new": "새 카테고리",
+    "deleteConfirm": "이 카테고리를 삭제하시겠습니까? 이 카테고리의 모든 태그는 유지되지만 분류되지 않음 상태가 됩니다.",
+    "deleteSuccess": "카테고리가 삭제되었습니다",
+    "deleteError": "카테고리 삭제 실패. 기본 카테고리이거나 보호된 카테고리일 수 있습니다.",
+    "modal": {
+      "title": "새 카테고리",
+      "nameLabel": "카테고리 이름",
+      "namePlaceholder": "예: 개발, 디자인",
+      "sortLabel": "정렬 순서",
+      "sortPlaceholder": "0",
+      "submit": "카테고리 생성",
+      "submitting": "생성 중..."
+    }
+  },
+  "tag": {
+    "edit": "태그 편집",
+    "new": "새 태그",
+    "deleteConfirm": "이 태그를 삭제하시겠습니까?",
+    "delete": "삭제",
+    "modal": {
+      "titleLabel": "제목",
+      "titlePlaceholder": "태그 이름",
+      "urlLabel": "URL",
+      "urlPlaceholder": "https://example.com",
+      "categoryLabel": "카테고리",
+      "iconLabel": "아이콘 (이모지)",
+      "iconPlaceholder": "🔗",
+      "descLabel": "설명",
+      "descPlaceholder": "선택적 설명...",
+      "submit": "태그 저장",
+      "submitting": "저장 중..."
+    }
+  },
+  "common": {
+    "cancel": "취소",
+    "save": "저장",
+    "delete": "삭제",
+    "edit": "편집",
+    "visit": "방문",
+    "errorTitle": "오류",
+    "successTitle": "성공",
+    "warningTitle": "경고",
+    "infoTitle": "정보",
+    "confirm": "확인",
+    "close": "닫기",
+    "deleteSuccess": "삭제되었습니다",
+    "saveSuccess": "저장되었습니다",
+    "createSuccess": "생성되었습니다",
+    "saveError": "저장에 실패했습니다"
+  }
+}

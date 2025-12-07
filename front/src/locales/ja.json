@@ -1,0 +1,70 @@
+{
+  "navbar": {
+    "title": "TagNav",
+    "search": "タグを検索...",
+    "newTag": "新規タグ",
+    "theme": "テーマ切替",
+    "language": "言語"
+  },
+  "search": {
+    "placeholder": {
+      "tags": "タグを検索...",
+      "google": "Googleで検索...",
+      "baidu": "Baiduで検索...",
+      "duckduckgo": "DuckDuckGoで検索..."
+    },
+    "button": "検索"
+  },
+  "category": {
+    "all": "すべて",
+    "new": "新規カテゴリ",
+    "deleteConfirm": "このカテゴリを削除してもよろしいですか？このカテゴリ内のすべてのタグは保持されますが、未分類になります。",
+    "deleteSuccess": "カテゴリを削除しました",
+    "deleteError": "カテゴリの削除に失敗しました。デフォルトカテゴリまたは保護されている可能性があります。",
+    "modal": {
+      "title": "新規カテゴリ",
+      "nameLabel": "カテゴリ名",
+      "namePlaceholder": "例：開発、デザイン",
+      "sortLabel": "並び順",
+      "sortPlaceholder": "0",
+      "submit": "カテゴリ作成",
+      "submitting": "作成中..."
+    }
+  },
+  "tag": {
+    "edit": "タグ編集",
+    "new": "新規タグ",
+    "deleteConfirm": "このタグを削除してもよろしいですか？",
+    "delete": "削除",
+    "modal": {
+      "titleLabel": "タイトル",
+      "titlePlaceholder": "タグ名",
+      "urlLabel": "URL",
+      "urlPlaceholder": "https://example.com",
+      "categoryLabel": "カテゴリ",
+      "iconLabel": "アイコン (絵文字)",
+      "iconPlaceholder": "🔗",
+      "descLabel": "説明",
+      "descPlaceholder": "説明（任意）...",
+      "submit": "タグを保存",
+      "submitting": "保存中..."
+    }
+  },
+  "common": {
+    "cancel": "キャンセル",
+    "save": "保存",
+    "delete": "削除",
+    "edit": "編集",
+    "visit": "訪問",
+    "errorTitle": "エラー",
+    "successTitle": "成功",
+    "warningTitle": "警告",
+    "infoTitle": "情報",
+    "confirm": "確認",
+    "close": "閉じる",
+    "deleteSuccess": "削除しました",
+    "saveSuccess": "保存しました",
+    "createSuccess": "作成しました",
+    "saveError": "保存に失敗しました"
+  }
+}

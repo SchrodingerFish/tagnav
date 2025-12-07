@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --backdrop-blur-xs: 2px;
+}
+
+:root {
+  /* Apple Light Mode Colors */
+  --background: #F2F2F7; /* System Gray 6 */
+  --foreground: #1D1D1F;
+  --card-bg: #FFFFFF;
+  --border-color: #E5E5EA; /* System Gray 4 */
+  --primary: #007AFF; /* System Blue */
+  --primary-hover: #0071E3;
+  --secondary: #E5E5EA;
+  --muted: #86868B;
+}
+
+.dark {
+  /* Apple Dark Mode Colors */
+  --background: #000000;
+  --foreground: #F5F5F7;
+  --card-bg: #1C1C1E; /* System Gray 6 Dark */
+  --border-color: #38383A;
+  --primary: #0A84FF; /* System Blue Dark */
+  --primary-hover: #409CFF;
+  --secondary: #2C2C2E;
+  --muted: #98989D;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+@utility glass {
+  @apply bg-white/70 dark:bg-[#1C1C1E]/70 backdrop-blur-xl border-b border-[var(--border-color)];
+}
+
+@utility glass-card {
+  @apply bg-[var(--card-bg)] shadow-sm border border-[var(--border-color)] rounded-2xl transition-all duration-300 hover:shadow-md hover:-translate-y-0.5;
+}
+
+@utility btn-primary {
+  @apply bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)] transition-colors duration-200 font-medium rounded-xl active:scale-95;
+}
+
+@utility btn-secondary {
+  @apply bg-[var(--secondary)] text-[var(--foreground)] hover:opacity-80 transition-opacity duration-200 font-medium rounded-xl active:scale-95;
+}
+
+@utility scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
