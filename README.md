@@ -14,7 +14,8 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ## 🛠️ 技术栈
 
-### 前端 (Frontend)
+### 前端 (Front)
+
 - **框架**: [Next.js 15](https://nextjs.org/) (React Framework)
 - **语言**: TypeScript
 - **样式**: [Tailwind CSS](https://tailwindcss.com/)
@@ -22,7 +23,8 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 - **国际化**: i18next / react-i18next
 - **HTTP 客户端**: Axios
 
-### 后端 (Backend)
+### 后端 (Back)
+
 - **框架**: Spring Boot 3
 - **语言**: Java 17+
 - **数据库**: PostgreSQL
@@ -32,14 +34,17 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 ## 🚀 快速开始
 
 ### 前置要求
+
 - Node.js 18+
 - Java JDK 17+
 - PostgreSQL 数据库
 
 ### 1. 数据库设置
+
 在 PostgreSQL 中创建一个新的数据库，并执行根目录下的 `init.sql` 和 `data.sql` (如果有) 脚本以初始化表结构和默认数据。
 
 ### 2. 后端启动
+
 进入后端目录并运行 Spring Boot 应用：
 
 ```bash
@@ -51,6 +56,7 @@ mvn spring-boot:run
 后端服务默认运行在 `http://localhost:8080`。
 
 ### 3. 前端启动
+
 进入前端目录，安装依赖并启动开发服务器：
 
 ```bash
