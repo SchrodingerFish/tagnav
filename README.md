@@ -2,6 +2,12 @@
 
 TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮助用户高效地组织和访问常用的网站链接。项目采用前后端分离架构，前端使用 Next.js 构建，后端基于 Spring Boot 开发。
 
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+  <img src="screenshot/ScreenShot_home.png" alt="home" style="width: 100%;"/>
+  <img src="screenshot/ScreenShot_add.png" alt="add" style="width: 100%;"/>
+  <img src="screenshot/ScreenShot_add_category.png" alt="add_category" style="width: 100%;"/>
+</div>
+
 ## ✨ 主要特性
 
 - **书签管理**：轻松创建、编辑和删除书签（Tag）。
