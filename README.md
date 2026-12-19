@@ -22,7 +22,7 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ### 前端 (Front)
 
-- **框架**: [Next.js 15](https://nextjs.org/) (React Framework)
+- **框架**: [Next.js 16](https://nextjs.org/) (React Framework)
 - **语言**: TypeScript
 - **样式**: [Tailwind CSS](https://tailwindcss.com/)
 - **图标**: [Lucide React](https://lucide.dev/)
@@ -35,6 +35,8 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 - **语言**: Java 17+
 - **数据库**: PostgreSQL
 - **ORM**: MyBatis
+- **缓存**: Redis (读多写少数据缓存，Redis 不可用时自动降级直连数据库)
+- **数据库迁移**: Flyway
 - **构建工具**: Maven
 
 ## 🚀 快速开始
@@ -47,7 +49,9 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ### 1. 数据库设置
 
-在 PostgreSQL 中创建一个新的数据库，并执行根目录下的 `init.sql` 和 `data.sql` (如果有) 脚本以初始化表结构和默认数据。
+在 PostgreSQL 中创建一个名为 `tagnav` 的空数据库即可。表结构与演示数据由 Flyway 在后端启动时自动迁移（脚本位于 `back/src/main/resources/db/migration/`）。
+
+缓存使用 Redis（可选）：后端默认连接 `localhost:6379`，若本地未启动 Redis，缓存查询会自动降级为直接查询数据库。
 
 ### 2. 后端启动
 
@@ -73,6 +77,20 @@ npm run dev
 
 前端应用默认运行在 `http://localhost:3000`。
 
+## 🧪 测试
+
+```bash
+# 后端单元测试
+cd back
+mvn test
+
+# 前端单元测试（Vitest + Testing Library）
+cd front
+npm test
+```
+
+CI 会在每次 push / PR 时自动运行后端测试、前端 lint、类型检查、单元测试与生产构建。
+
 ## 📂 项目结构
 
 ```
@@ -85,8 +103,6 @@ tagnav/
 │   ├── public/
 │   ├── next.config.ts
 │   └── package.json
-├── init.sql              # 数据库初始化脚本
-├── data.sql              # 演示数据脚本
 └── README.md             # 项目文档
 ```
 

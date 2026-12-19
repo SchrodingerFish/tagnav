@@ -1,9 +1,9 @@
 package com.tagnav.backend.controller;
 
+import com.tagnav.backend.common.Result;
 import com.tagnav.backend.entity.Category;
 import com.tagnav.backend.service.CategoryService;
-import com.tagnav.backend.common.Result;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,8 +12,11 @@ import java.util.List;
 @RequestMapping("/api/categories")
 public class CategoryController {
 
-    @Autowired
-    private CategoryService categoryService;
+    private final CategoryService categoryService;
+
+    public CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;
+    }
 
     @GetMapping
     public Result<List<Category>> getAllCategories() {
@@ -26,12 +29,12 @@ public class CategoryController {
     }
 
     @PostMapping
-    public Result<Category> createCategory(@RequestBody Category category) {
+    public Result<Category> createCategory(@Valid @RequestBody Category category) {
         return Result.success(categoryService.createCategory(category));
     }
 
     @PutMapping("/{id}")
-    public Result<Category> updateCategory(@PathVariable Long id, @RequestBody Category category) {
+    public Result<Category> updateCategory(@PathVariable Long id, @Valid @RequestBody Category category) {
         return Result.success(categoryService.updateCategory(id, category));
     }
 

@@ -4,6 +4,7 @@ services:
   postgres:
     image: postgres:17
     container_name: tagnav-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: tagnav
       POSTGRES_USER: postgres
@@ -12,8 +13,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql
-      - ./data.sql:/docker-entrypoint-initdb.d/02-data.sql
     networks:
       - tagnav-network
     healthcheck:
@@ -25,6 +24,7 @@ services:
   redis:
     image: redis:7.2
     container_name: tagnav-redis
+    restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
@@ -42,12 +42,16 @@ services:
       context: ./back
       dockerfile: Dockerfile
     container_name: tagnav-backend
+    restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tagnav
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "true"
+      SPRING_FLYWAY_BASELINE_VERSION: "0"
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,8 +71,10 @@ services:
       context: ./front
       dockerfile: Dockerfile
     container_name: tagnav-frontend
+    restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://backend:8080/api
+      # Server-side rendering fetches the backend directly inside the Docker network.
+      BACKEND_URL: http://backend:8080
     depends_on:
       backend:
         condition: service_healthy
@@ -84,6 +90,7 @@ services:
   nginx:
     image: nginx:alpine
     container_name: tagnav-nginx
+    restart: unless-stopped
     ports:
       - "80:80"
     volumes:

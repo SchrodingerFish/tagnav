@@ -1,5 +1,6 @@
+import { useClickOutside, useEscapeKey } from '@/lib/hooks';
 import { Edit, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface TagCardProps {
@@ -14,15 +15,27 @@ interface TagCardProps {
 
 export function TagCard({ title, description, url, category, icon, onDelete, onEdit }: TagCardProps) {
   const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
+  useClickOutside(showMenu, menuRef, () => setShowMenu(false));
+  useEscapeKey(showMenu, () => setShowMenu(false));
+
   const handleVisit = () => {
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div 
+      role="link"
+      tabIndex={0}
+      aria-label={title}
       onClick={handleVisit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target === e.currentTarget) {
+          handleVisit();
+        }
+      }}
       onMouseLeave={() => setShowMenu(false)}
       className="group relative h-full bg-[var(--card-bg)] rounded-2xl p-5 border border-[var(--border-color)] hover:shadow-lg hover:border-[var(--primary)]/30 transition-all duration-300 flex flex-col cursor-pointer"
     >
@@ -30,20 +43,24 @@ export function TagCard({ title, description, url, category, icon, onDelete, onE
         <div className="w-12 h-12 rounded-xl bg-[var(--secondary)] flex items-center justify-center text-2xl shadow-inner">
           {icon || '🔗'}
         </div>
-        <div className="relative">
+        <div className="relative" ref={menuRef}>
           <button 
             onClick={(e) => {
               e.stopPropagation();
               setShowMenu(!showMenu);
             }}
+            aria-haspopup="menu"
+            aria-expanded={showMenu}
+            aria-label={t('common.more')}
             className="p-2 hover:bg-[var(--secondary)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--foreground)] opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
           
           {showMenu && (
-            <div className="absolute right-0 mt-2 w-32 bg-[var(--card-bg)] rounded-xl shadow-xl border border-[var(--border-color)] z-10 overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div role="menu" className="absolute right-0 mt-2 w-32 bg-[var(--card-bg)] rounded-xl shadow-xl border border-[var(--border-color)] z-10 overflow-hidden animate-in fade-in zoom-in duration-200">
               <button
+                role="menuitem"
                 onClick={(e) => {
                   e.stopPropagation();
                   onEdit();
@@ -55,6 +72,7 @@ export function TagCard({ title, description, url, category, icon, onDelete, onE
                 {t('common.edit')}
               </button>
               <button
+                role="menuitem"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete();

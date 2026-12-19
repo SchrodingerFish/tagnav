@@ -17,6 +17,7 @@
   },
   "category": {
     "all": "전체",
+    "uncategorized": "미분류",
     "new": "새 카테고리",
     "deleteConfirm": "이 카테고리를 삭제하시겠습니까? 이 카테고리의 모든 태그는 유지되지만 분류되지 않음 상태가 됩니다.",
     "deleteSuccess": "카테고리가 삭제되었습니다",
@@ -36,6 +37,9 @@
     "new": "새 태그",
     "deleteConfirm": "이 태그를 삭제하시겠습니까?",
     "delete": "삭제",
+    "empty": "아직 태그가 없습니다. '새 태그'를 눌러 추가하세요",
+    "emptySearch": "일치하는 태그를 찾을 수 없습니다",
+    "emptyCategory": "이 카테고리에는 아직 태그가 없습니다",
     "modal": {
       "titleLabel": "제목",
       "titlePlaceholder": "태그 이름",
@@ -62,6 +66,8 @@
     "infoTitle": "정보",
     "confirm": "확인",
     "close": "닫기",
+    "more": "더보기",
+    "clear": "지우기",
     "deleteSuccess": "삭제되었습니다",
     "saveSuccess": "저장되었습니다",
     "createSuccess": "생성되었습니다",

@@ -1,45 +1,31 @@
-import { ModalEventDetail, ModalVariant } from '@/components/GlobalModal';
+export type ConfirmVariant = 'warning' | 'danger';
 
-function dispatchModal(detail: ModalEventDetail) {
+export interface ConfirmModalDetail {
+  message: string;
+  title?: string;
+  variant: ConfirmVariant;
+  onConfirm?: () => void;
+  onCancel?: () => void;
+}
+
+function dispatchModal(detail: ConfirmModalDetail) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('global-modal', { detail }));
   }
 }
 
 export const modal = {
-  alert: (message: string, variant: ModalVariant = 'info', title?: string) => {
+  confirm: (
+    message: string,
+    onConfirm: () => void,
+    onCancel?: () => void,
+    title?: string,
+    variant: ConfirmVariant = 'warning'
+  ) => {
     dispatchModal({
-      type: 'alert',
+      message,
+      title,
       variant,
-      message,
-      title,
-    });
-  },
-  
-  success: (message: string, title?: string) => {
-    dispatchModal({
-      type: 'alert',
-      variant: 'success',
-      message,
-      title,
-    });
-  },
-
-  error: (message: string, title?: string) => {
-    dispatchModal({
-      type: 'alert',
-      variant: 'error',
-      message,
-      title,
-    });
-  },
-
-  confirm: (message: string, onConfirm: () => void, onCancel?: () => void, title?: string, variant: ModalVariant = 'warning') => {
-    dispatchModal({
-      type: 'confirm',
-      variant,
-      message,
-      title,
       onConfirm,
       onCancel,
     });

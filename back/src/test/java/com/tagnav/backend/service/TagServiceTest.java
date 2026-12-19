@@ -1,0 +1,134 @@
+package com.tagnav.backend.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.tagnav.backend.common.ErrorCode;
+import com.tagnav.backend.entity.Tag;
+import com.tagnav.backend.exception.BusinessException;
+import com.tagnav.backend.mapper.TagMapper;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TagServiceTest {
+
+    @Mock
+    private TagMapper tagMapper;
+
+    @Mock
+    private CategoryService categoryService;
+
+    @Mock
+    private CacheService cacheService;
+
+    @InjectMocks
+    private TagService tagService;
+
+    private Tag tag(Long id, String title) {
+        Tag tag = new Tag();
+        tag.setId(id);
+        tag.setTitle(title);
+        tag.setUrl("https://example.com");
+        return tag;
+    }
+
+    @Test
+    void getAllTagsReturnsCachedTags() {
+        List<Tag> cached = List.of(tag(1L, "React"));
+        when(cacheService.<List<Tag>>get(anyString(), any(TypeReference.class)))
+                .thenReturn(Optional.of(cached));
+
+        List<Tag> result = tagService.getAllTags();
+
+        assertEquals(cached, result);
+        verifyNoInteractions(tagMapper);
+    }
+
+    @Test
+    void searchTagsPassesKeywordAndCategoryToMapper() {
+        List<Tag> expected = List.of(tag(1L, "React"));
+        when(cacheService.<List<Tag>>get(anyString(), any(TypeReference.class)))
+                .thenReturn(Optional.empty());
+        when(tagMapper.search("react", 2L)).thenReturn(expected);
+
+        List<Tag> result = tagService.searchTags("  react  ", 2L);
+
+        assertEquals(expected, result);
+        verify(tagMapper).search("react", 2L);
+        verify(cacheService).put(anyString(), eq(expected), any());
+    }
+
+    @Test
+    void createTagWithUnknownCategoryIsRejected() {
+        Tag input = tag(null, "New");
+        input.setCategoryId(99L);
+        when(categoryService.getCategoryById(99L))
+                .thenThrow(new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Category not found"));
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> tagService.createTag(input));
+
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
+        verify(tagMapper, never()).insert(any(Tag.class));
+    }
+
+    @Test
+    void createTagEvictsTagCache() {
+        Tag input = tag(null, "New");
+        doAnswer(invocation -> {
+            Tag argument = invocation.getArgument(0);
+            argument.setId(5L);
+            return null;
+        }).when(tagMapper).insert(any(Tag.class));
+        when(tagMapper.findById(5L)).thenReturn(tag(5L, "New"));
+
+        tagService.createTag(input);
+
+        verify(tagMapper).insert(input);
+        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+    }
+
+    @Test
+    void createTagTrimsTitleAndUrl() {
+        Tag input = tag(null, "  Trimmed  ");
+        input.setUrl("  https://example.com  ");
+        doAnswer(invocation -> {
+            Tag argument = invocation.getArgument(0);
+            argument.setId(7L);
+            return null;
+        }).when(tagMapper).insert(any(Tag.class));
+        when(tagMapper.findById(7L)).thenReturn(tag(7L, "Trimmed"));
+
+        tagService.createTag(input);
+
+        assertEquals("Trimmed", input.getTitle());
+        assertEquals("https://example.com", input.getUrl());
+    }
+
+    @Test
+    void deleteMissingTagIsRejected() {
+        when(tagMapper.findById(42L)).thenReturn(null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> tagService.deleteTag(42L));
+
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
+        verify(tagMapper, never()).delete(42L);
+    }
+}

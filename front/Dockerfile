@@ -1,23 +1,22 @@
 FROM node:20-slim AS builder
 WORKDIR /app
 
+ARG NPM_REGISTRY=https://registry.npmmirror.com
+
 # Install dependencies
 COPY package*.json ./
-# Use Taobao npm registry for faster downloads in China
-RUN npm config set registry https://registry.npmmirror.com && \
+RUN npm config set registry ${NPM_REGISTRY} && \
     npm ci
 
 # Copy source code
 COPY . .
 
-# Fix permissions for node_modules binaries (must be after COPY)
-RUN chmod -R +x node_modules/.bin || true
-
-# Set API URL to /api for Nginx proxying
+# Client requests go through Nginx's same-origin /api proxy
 ENV NEXT_PUBLIC_API_URL=/api
+# Rewrites and SSR fetch the backend inside the Docker network
+ENV BACKEND_URL=http://backend:8080
 
-# Build the application using node directly to avoid permission issues
-RUN node node_modules/next/dist/bin/next build
+RUN npm run build
 
 FROM node:20-slim AS runner
 WORKDIR /app

@@ -1,0 +1,77 @@
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { describe, expect, it, vi } from 'vitest';
+import toast from 'react-hot-toast';
+import { api, categoryService, tagService } from './api';
+
+vi.mock('react-hot-toast', () => ({
+  default: { error: vi.fn(), success: vi.fn() },
+}));
+
+function mockAdapter(responseData: unknown, status = 200) {
+  const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => ({
+    data: responseData,
+    status,
+    statusText: status === 200 ? 'OK' : 'Error',
+    headers: {},
+    config,
+  }) as unknown as AxiosResponse);
+  api.defaults.adapter = adapter;
+  return adapter;
+}
+
+describe('api services', () => {
+  it('unwraps data when business code is 200', async () => {
+    const tags = [{ id: 1, title: 'React', url: 'https://react.dev' }];
+    const adapter = mockAdapter({ code: 200, message: 'Success', data: tags });
+
+    const result = await tagService.getAll(2, 'react');
+
+    expect(result).toEqual(tags);
+    const config = adapter.mock.calls[0][0];
+    expect(config.method).toBe('get');
+    expect(config.url).toContain('/tags?');
+    expect(config.url).toContain('categoryId=2');
+    expect(config.url).toContain('keyword=react');
+  });
+
+  it('omits query string when no filters are passed', async () => {
+    const adapter = mockAdapter({ code: 200, message: 'Success', data: [] });
+
+    await tagService.getAll();
+
+    expect(adapter.mock.calls[0][0].url).toBe('/tags');
+  });
+
+  it('rejects and toasts when business code is not 200', async () => {
+    mockAdapter({ code: 400, message: 'Category already exists', data: null });
+
+    await expect(categoryService.create({ name: 'Tools', sortOrder: 0 })).rejects.toThrow(
+      'Category already exists'
+    );
+    expect(toast.error).toHaveBeenCalledWith('Category already exists');
+  });
+
+  it('uses backend message for HTTP errors', async () => {
+    api.defaults.adapter = async (config) => {
+      throw new AxiosError('Request failed with status code 404', 'ERR_BAD_REQUEST', config, null, {
+        data: { code: 404, message: 'Tag not found', data: null },
+        status: 404,
+        statusText: 'Not Found',
+        headers: {},
+        config,
+      } as unknown as AxiosResponse);
+    };
+
+    await expect(tagService.delete(42)).rejects.toThrow('Tag not found');
+    expect(toast.error).toHaveBeenCalledWith('Tag not found');
+  });
+
+  it('shows a timeout message when the request aborts', async () => {
+    api.defaults.adapter = async (config) => {
+      throw new AxiosError('timeout of 10000ms exceeded', 'ECONNABORTED', config);
+    };
+
+    await expect(tagService.getAll()).rejects.toThrow('Request timed out');
+    expect(toast.error).toHaveBeenCalledWith('Request timed out');
+  });
+});

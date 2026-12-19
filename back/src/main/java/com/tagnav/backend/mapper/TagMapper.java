@@ -12,7 +12,7 @@ public interface TagMapper {
 
     List<Tag> findByCategoryId(Long categoryId);
 
-    List<Tag> search(@Param("keyword") String keyword);
+    List<Tag> search(@Param("keyword") String keyword, @Param("categoryId") Long categoryId);
 
     Tag findById(Long id);
 

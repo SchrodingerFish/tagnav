@@ -17,6 +17,7 @@
   },
   "category": {
     "all": "All",
+    "uncategorized": "Uncategorized",
     "new": "New Category",
     "deleteConfirm": "Are you sure you want to delete this category? All tags in this category will remain but become uncategorized.",
     "deleteSuccess": "Category deleted successfully",
@@ -36,6 +37,9 @@
     "new": "New Tag",
     "deleteConfirm": "Are you sure you want to delete this tag?",
     "delete": "Delete",
+    "empty": "No tags yet. Click \"New Tag\" to add your first one.",
+    "emptySearch": "No matching tags found",
+    "emptyCategory": "No tags in this category yet",
     "modal": {
       "titleLabel": "Title",
       "titlePlaceholder": "Tag Name",
@@ -62,6 +66,8 @@
     "infoTitle": "Information",
     "confirm": "Confirm",
     "close": "Close",
+    "more": "More",
+    "clear": "Clear",
     "deleteSuccess": "Deleted successfully",
     "saveSuccess": "Saved successfully",
     "createSuccess": "Created successfully",

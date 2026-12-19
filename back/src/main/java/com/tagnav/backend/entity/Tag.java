@@ -1,13 +1,29 @@
 package com.tagnav.backend.entity;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
 import java.time.LocalDateTime;
 
 public class Tag {
     private Long id;
+
+    @NotBlank(message = "Title is required")
+    @Size(max = 255, message = "Title must be at most 255 characters")
     private String title;
+
+    @NotBlank(message = "URL is required")
+    @Size(max = 2048, message = "URL must be at most 2048 characters")
+    @Pattern(regexp = "^https?://\\S+$", message = "URL must start with http:// or https://")
     private String url;
+
+    @Size(max = 32, message = "Icon must be at most 32 characters")
     private String icon;
+
+    @Size(max = 1000, message = "Description must be at most 1000 characters")
     private String description;
+
     private Long categoryId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

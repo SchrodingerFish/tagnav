@@ -17,6 +17,7 @@
   },
   "category": {
     "all": "全部",
+    "uncategorized": "未分类",
     "new": "新建分类",
     "deleteConfirm": "确定要删除这个分类吗？该分类下的所有标签将保留但变为未分类。",
     "deleteSuccess": "分类删除成功",
@@ -36,6 +37,9 @@
     "new": "新建标签",
     "deleteConfirm": "确定要删除这个标签吗？",
     "delete": "删除",
+    "empty": "还没有标签，点击“新建标签”添加第一个吧",
+    "emptySearch": "没有找到匹配的标签",
+    "emptyCategory": "该分类下还没有标签",
     "modal": {
       "titleLabel": "标题",
       "titlePlaceholder": "标签名称",
@@ -62,6 +66,8 @@
     "infoTitle": "信息",
     "confirm": "确认",
     "close": "关闭",
+    "more": "更多",
+    "clear": "清除",
     "deleteSuccess": "删除成功",
     "saveSuccess": "保存成功",
     "createSuccess": "创建成功",

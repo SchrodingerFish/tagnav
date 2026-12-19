@@ -1,11 +1,19 @@
 package com.tagnav.backend.entity;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import java.time.LocalDateTime;
 
 public class Category {
     private Long id;
+
+    @NotBlank(message = "Name is required")
+    @Size(max = 255, message = "Name must be at most 255 characters")
     private String name;
+
     private Integer sortOrder;
+    private Boolean isSystem;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -31,6 +39,14 @@ public class Category {
 
     public void setSortOrder(Integer sortOrder) {
         this.sortOrder = sortOrder;
+    }
+
+    public Boolean getIsSystem() {
+        return isSystem;
+    }
+
+    public void setIsSystem(Boolean isSystem) {
+        this.isSystem = isSystem;
     }
 
     public LocalDateTime getCreatedAt() {

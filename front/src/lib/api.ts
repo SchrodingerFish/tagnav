@@ -1,5 +1,5 @@
-import axios from 'axios';
-import { modal } from './modal';
+import axios, { type AxiosRequestConfig } from 'axios';
+import toast from 'react-hot-toast';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
@@ -17,70 +17,78 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-api.interceptors.response.use(
-  (response) => {
-    const res = response.data as ApiResponse<any>;
-    if (res.code === 200) {
-      return res.data;
-    } else {
-      console.error('API Error:', res.message);
-      if (typeof window !== 'undefined') {
-        modal.error(res.message || 'Error');
-      }
-      return Promise.reject(new Error(res.message || 'Error'));
-    }
-  },
-  (error) => {
-    console.error('HTTP Error:', error);
-    if (typeof window !== 'undefined') {
-      modal.error(error.message || 'Network Error');
-    }
-    return Promise.reject(error);
-  }
-);
-
 export interface Tag {
   id: number;
   title: string;
   url: string;
   icon?: string;
   description?: string;
-  categoryId?: number;
+  categoryId?: number | null;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Category {
   id: number;
   name: string;
   sortOrder: number;
+  isSystem?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
+export type TagPayload = Pick<Tag, 'title' | 'url' | 'icon' | 'description' | 'categoryId'>;
+export type CategoryPayload = Pick<Category, 'name' | 'sortOrder'>;
+
+api.interceptors.response.use(
+  (response) => {
+    const res = response.data as ApiResponse<unknown>;
+    if (res && typeof res === 'object' && 'code' in res) {
+      if (res.code === 200) {
+        return res.data;
+      }
+      const message = res.message || 'Error';
+      toast.error(message);
+      return Promise.reject(new Error(message));
+    }
+    return response.data;
+  },
+  (error) => {
+    const data = error.response?.data as Partial<ApiResponse<unknown>> | undefined;
+    const message =
+      data?.message ||
+      (error.code === 'ECONNABORTED' ? 'Request timed out' : error.message || 'Network Error');
+    toast.error(message);
+    return Promise.reject(new Error(message));
+  }
+);
+
+const request = {
+  get: <T>(url: string, config?: AxiosRequestConfig) => api.get<unknown, T>(url, config),
+  post: <T>(url: string, data?: unknown) => api.post<unknown, T>(url, data),
+  put: <T>(url: string, data?: unknown) => api.put<unknown, T>(url, data),
+  delete: <T = void>(url: string) => api.delete<unknown, T>(url),
+};
+
 export const tagService = {
-  getAll: async (categoryId?: number, keyword?: string) => {
+  getAll: (categoryId?: number, keyword?: string) => {
     const params = new URLSearchParams();
-    if (categoryId) params.append('categoryId', categoryId.toString());
-    if (keyword) params.append('keyword', keyword);
-    return await api.get<any, Tag[]>(`/tags?${params.toString()}`);
+    if (categoryId !== undefined && categoryId !== null) {
+      params.append('categoryId', categoryId.toString());
+    }
+    if (keyword) {
+      params.append('keyword', keyword);
+    }
+    const query = params.toString();
+    return request.get<Tag[]>(query ? `/tags?${query}` : '/tags');
   },
-  create: async (tag: Omit<Tag, 'id'>) => {
-    return await api.post<any, Tag>('/tags', tag);
-  },
-  update: async (id: number, tag: Partial<Tag>) => {
-    return await api.put<any, Tag>(`/tags/${id}`, tag);
-  },
-  delete: async (id: number) => {
-    await api.delete(`/tags/${id}`);
-  },
+  create: (tag: TagPayload) => request.post<Tag>('/tags', tag),
+  update: (id: number, tag: TagPayload) => request.put<Tag>(`/tags/${id}`, tag),
+  delete: (id: number) => request.delete(`/tags/${id}`),
 };
 
 export const categoryService = {
-  getAll: async () => {
-    return await api.get<any, Category[]>('/categories');
-  },
-  create: async (category: Omit<Category, 'id' | 'createdAt' | 'updatedAt'>) => {
-    return await api.post<any, Category>('/categories', category);
-  },
-  delete: async (id: number) => {
-    await api.delete(`/categories/${id}`);
-  },
+  getAll: () => request.get<Category[]>('/categories'),
+  create: (category: CategoryPayload) => request.post<Category>('/categories', category),
+  delete: (id: number) => request.delete(`/categories/${id}`),
 };

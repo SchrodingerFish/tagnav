@@ -17,6 +17,7 @@
   },
   "category": {
     "all": "すべて",
+    "uncategorized": "未分類",
     "new": "新規カテゴリ",
     "deleteConfirm": "このカテゴリを削除してもよろしいですか？このカテゴリ内のすべてのタグは保持されますが、未分類になります。",
     "deleteSuccess": "カテゴリを削除しました",
@@ -36,6 +37,9 @@
     "new": "新規タグ",
     "deleteConfirm": "このタグを削除してもよろしいですか？",
     "delete": "削除",
+    "empty": "タグがまだありません。「新規タグ」から追加してください",
+    "emptySearch": "一致するタグが見つかりません",
+    "emptyCategory": "このカテゴリにはまだタグがありません",
     "modal": {
       "titleLabel": "タイトル",
       "titlePlaceholder": "タグ名",
@@ -62,6 +66,8 @@
     "infoTitle": "情報",
     "confirm": "確認",
     "close": "閉じる",
+    "more": "その他",
+    "clear": "クリア",
     "deleteSuccess": "削除しました",
     "saveSuccess": "保存しました",
     "createSuccess": "作成しました",

@@ -1,50 +1,120 @@
 package com.tagnav.backend.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.entity.Tag;
+import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.mapper.TagMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class TagService {
 
-    @Autowired
-    private TagMapper tagMapper;
+    private static final String ALL_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "all";
+    private static final String CATEGORY_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "category:";
+    private static final String SEARCH_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "search:";
+    private static final Duration TAGS_TTL = Duration.ofMinutes(10);
+    private static final Duration SEARCH_TTL = Duration.ofMinutes(2);
+    private static final TypeReference<List<Tag>> TAG_LIST_TYPE = new TypeReference<>() {};
+
+    private final TagMapper tagMapper;
+    private final CategoryService categoryService;
+    private final CacheService cacheService;
+
+    public TagService(TagMapper tagMapper, CategoryService categoryService, CacheService cacheService) {
+        this.tagMapper = tagMapper;
+        this.categoryService = categoryService;
+        this.cacheService = cacheService;
+    }
 
     public List<Tag> getAllTags() {
-        return tagMapper.findAll();
+        Optional<List<Tag>> cached = cacheService.get(ALL_TAGS_KEY, TAG_LIST_TYPE);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        List<Tag> tags = tagMapper.findAll();
+        cacheService.put(ALL_TAGS_KEY, tags, TAGS_TTL);
+        return tags;
     }
 
     public List<Tag> getTagsByCategory(Long categoryId) {
-        return tagMapper.findByCategoryId(categoryId);
+        String key = CATEGORY_TAGS_KEY + categoryId;
+        Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        List<Tag> tags = tagMapper.findByCategoryId(categoryId);
+        cacheService.put(key, tags, TAGS_TTL);
+        return tags;
     }
 
-    public List<Tag> searchTags(String keyword) {
-        return tagMapper.search(keyword);
+    public List<Tag> searchTags(String keyword, Long categoryId) {
+        String normalizedKeyword = keyword.trim();
+        String normalizedCategory = categoryId == null ? "all" : categoryId.toString();
+        String key = SEARCH_TAGS_KEY + normalizedCategory + ":"
+                + normalizedKeyword.toLowerCase(Locale.ROOT);
+        Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        List<Tag> tags = tagMapper.search(normalizedKeyword, categoryId);
+        cacheService.put(key, tags, SEARCH_TTL);
+        return tags;
     }
 
     public Tag getTagById(Long id) {
-        return tagMapper.findById(id);
-    }
-
-    @Transactional
-    public Tag createTag(Tag tag) {
-        tagMapper.insert(tag);
+        Tag tag = tagMapper.findById(id);
+        if (tag == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Tag not found");
+        }
         return tag;
     }
 
     @Transactional
+    public Tag createTag(Tag tag) {
+        normalize(tag);
+        validateCategory(tag.getCategoryId());
+        tagMapper.insert(tag);
+        evictTagCaches();
+        return tagMapper.findById(tag.getId());
+    }
+
+    @Transactional
     public Tag updateTag(Long id, Tag tag) {
+        getTagById(id);
+        normalize(tag);
+        validateCategory(tag.getCategoryId());
         tag.setId(id);
         tagMapper.update(tag);
+        evictTagCaches();
         return tagMapper.findById(id);
     }
 
     @Transactional
     public void deleteTag(Long id) {
+        getTagById(id);
         tagMapper.delete(id);
+        evictTagCaches();
+    }
+
+    private void validateCategory(Long categoryId) {
+        if (categoryId != null) {
+            categoryService.getCategoryById(categoryId);
+        }
+    }
+
+    private void normalize(Tag tag) {
+        tag.setTitle(tag.getTitle().trim());
+        tag.setUrl(tag.getUrl().trim());
+    }
+
+    private void evictTagCaches() {
+        cacheService.evictByPrefix(CacheService.TAG_CACHE_PREFIX);
     }
 }

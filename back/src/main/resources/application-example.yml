@@ -5,17 +5,33 @@ spring:
   application:
     name: tagnav-backend
   datasource:
-    url: jdbc:postgresql://192.168.1.6:5432/tagnav
+    url: jdbc:postgresql://localhost:5432/tagnav
     username: postgres
     password: xxxx
     driver-class-name: org.postgresql.Driver
+  flyway:
+    # Allows upgrading databases created by the old init.sql scripts.
+    baseline-on-migrate: true
+    baseline-version: "0"
   data:
     redis:
-      host: 192.168.1.6
+      host: localhost
       port: 6379
       database: 0
+      timeout: 1s
+
+# Optional: restrict browser origins allowed to call the API directly.
+# app:
+#   cors:
+#     allowed-origins: http://localhost:3000
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

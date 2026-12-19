@@ -6,7 +6,7 @@
 **主要改进：**
 - ✅ 添加了所有服务的健康检查（health checks）
 - ✅ 配置了基于健康状态的服务依赖关系
-- ✅ PostgreSQL 自动初始化数据库（挂载 init.sql 和 data.sql）
+- ✅ 后端启动时通过 Flyway 自动建表并写入演示数据
 - ✅ 优化了服务启动顺序，确保依赖服务就绪后再启动
 
 **健康检查配置：**
@@ -16,10 +16,11 @@
 - Frontend: HTTP 请求检查
 - Nginx: HTTP 请求检查
 
+> 缓存说明：Redis 用于缓存分类/标签查询结果，写入数据时自动失效；若 Redis 不可用，后端会记录告警并降级直连数据库。
+
 ### 2. 后端 Dockerfile (back/Dockerfile)
-**配置正确，无需修改：**
-- 多阶段构建（Maven 构建 + JRE 运行）
-- 优化镜像大小
+- 多阶段构建（Maven 构建 + JRE 运行），依赖层缓存
+- 安装 curl 供健康检查使用
 - 暴露 8080 端口
 
 ### 3. 前端 Dockerfile (front/Dockerfile)
@@ -38,10 +39,8 @@
 - ✅ `spring-boot-starter-actuator` - 提供健康检查端点
 
 ### 6. Nginx 配置 (nginx/nginx.conf)
-**配置正确，无需修改：**
-- 反向代理前端和后端
-- CORS 配置
-- 正确的 upstream 配置
+- 反向代理前端和后端，同源 `/api` 转发（CORS 头统一由后端按白名单输出，避免重复响应头）
+- 安全响应头与 gzip 压缩
 
 ## 🚀 部署步骤
 
@@ -70,8 +69,6 @@ docker-compose logs -f
 ```
 tagnav/
 ├── docker-compose.yml          # ✅ 已优化
-├── init.sql                    # ✅ 自动挂载
-├── data.sql                    # ✅ 自动挂载
 ├── DEPLOYMENT.md               # ✅ 新增部署指南
 ├── nginx/
 │   └── nginx.conf              # ✅ 配置正确

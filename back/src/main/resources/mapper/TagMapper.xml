@@ -13,23 +13,30 @@
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
 
+    <sql id="TagColumns">
+        id, title, url, icon, description, category_id, created_at, updated_at
+    </sql>
+
     <select id="findAll" resultMap="TagResultMap">
-        SELECT * FROM tags ORDER BY created_at DESC
+        SELECT <include refid="TagColumns"/> FROM tags ORDER BY created_at DESC
     </select>
 
     <select id="findByCategoryId" resultMap="TagResultMap">
-        SELECT * FROM tags WHERE category_id = #{categoryId} ORDER BY created_at DESC
+        SELECT <include refid="TagColumns"/> FROM tags WHERE category_id = #{categoryId} ORDER BY created_at DESC
     </select>
 
     <select id="search" resultMap="TagResultMap">
-        SELECT * FROM tags
-        WHERE title ILIKE CONCAT('%', #{keyword}, '%')
-           OR description ILIKE CONCAT('%', #{keyword}, '%')
+        SELECT <include refid="TagColumns"/> FROM tags
+        WHERE (title ILIKE CONCAT('%', #{keyword}, '%')
+           OR description ILIKE CONCAT('%', #{keyword}, '%'))
+        <if test="categoryId != null">
+            AND category_id = #{categoryId}
+        </if>
         ORDER BY created_at DESC
     </select>
 
     <select id="findById" resultMap="TagResultMap">
-        SELECT * FROM tags WHERE id = #{id}
+        SELECT <include refid="TagColumns"/> FROM tags WHERE id = #{id}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

@@ -1,48 +1,68 @@
 'use client';
 
+import { useClickOutside, useEscapeKey } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { Command, Languages, Moon, Sun } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
+function subscribeScroll(callback: () => void) {
+  window.addEventListener('scroll', callback, { passive: true });
+  return () => window.removeEventListener('scroll', callback);
+}
+
+function getScrollSnapshot() {
+  return window.scrollY > 0;
+}
+
+function getScrollServerSnapshot() {
+  return false;
+}
+
+function subscribeTheme(callback: () => void) {
+  window.addEventListener('themechange', callback);
+  return () => window.removeEventListener('themechange', callback);
+}
+
+function getThemeSnapshot() {
+  return document.documentElement.classList.contains('dark');
+}
+
+function getThemeServerSnapshot() {
+  return false;
+}
+
 export function Navbar() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const isScrolled = useSyncExternalStore(subscribeScroll, getScrollSnapshot, getScrollServerSnapshot);
+  const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getThemeServerSnapshot);
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement>(null);
   const { t, i18n } = useTranslation();
 
+  useClickOutside(isLangOpen, langMenuRef, () => setIsLangOpen(false));
+  useEscapeKey(isLangOpen, () => setIsLangOpen(false));
+
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 0);
+    const syncLang = (lng: string) => {
+      document.documentElement.lang = lng.split('-')[0];
     };
-
-    // Check system preference and local storage
-    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      setIsDark(true);
-      document.documentElement.classList.add('dark');
-    } else {
-      setIsDark(false);
-      document.documentElement.classList.remove('dark');
-    }
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    syncLang(i18n.language);
+    i18n.on('languageChanged', syncLang);
+    return () => {
+      i18n.off('languageChanged', syncLang);
+    };
+  }, [i18n]);
 
   const toggleTheme = () => {
-    if (isDark) {
-      document.documentElement.classList.remove('dark');
-      localStorage.theme = 'light';
-      setIsDark(false);
-    } else {
-      document.documentElement.classList.add('dark');
-      localStorage.theme = 'dark';
-      setIsDark(true);
-    }
+    const nextIsDark = !isDark;
+    document.documentElement.classList.toggle('dark', nextIsDark);
+    localStorage.theme = nextIsDark ? 'dark' : 'light';
+    window.dispatchEvent(new Event('themechange'));
   };
 
   const changeLanguage = (lng: string) => {
     i18n.changeLanguage(lng);
+    setIsLangOpen(false);
   };
 
   return (
@@ -67,29 +87,32 @@ export function Navbar() {
           {/* Right Actions */}
           <div className="absolute right-0 flex items-center gap-2">
             {/* Language Switcher */}
-            <div className="relative">
+            <div className="relative" ref={langMenuRef}>
               <button 
                 onClick={() => setIsLangOpen(!isLangOpen)}
-                onBlur={() => setTimeout(() => setIsLangOpen(false), 200)}
+                aria-haspopup="menu"
+                aria-expanded={isLangOpen}
+                aria-label={t('navbar.language')}
                 className="p-2 rounded-full hover:bg-[var(--secondary)] transition-colors text-[var(--foreground)]" 
                 title={t('navbar.language')}
               >
                 <Languages className="w-5 h-5" />
               </button>
-              <div className={cn(
+              <div role="menu" className={cn(
                 "absolute right-0 mt-2 w-32 bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl shadow-lg overflow-hidden transition-all duration-200 transform origin-top-right z-50",
                 isLangOpen ? "opacity-100 visible scale-100" : "opacity-0 invisible scale-95"
               )}>
-                <button onClick={() => changeLanguage('zh')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">中文</button>
-                <button onClick={() => changeLanguage('en')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">English</button>
-                <button onClick={() => changeLanguage('ja')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">日本語</button>
-                <button onClick={() => changeLanguage('ko')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">한국어</button>
+                <button role="menuitem" onClick={() => changeLanguage('zh')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">中文</button>
+                <button role="menuitem" onClick={() => changeLanguage('en')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">English</button>
+                <button role="menuitem" onClick={() => changeLanguage('ja')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">日本語</button>
+                <button role="menuitem" onClick={() => changeLanguage('ko')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">한국어</button>
               </div>
             </div>
 
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
+              aria-label={t('navbar.theme')}
               className="p-2 rounded-full hover:bg-[var(--secondary)] transition-colors text-[var(--foreground)]"
               title={t('navbar.theme')}
             >

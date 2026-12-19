@@ -56,12 +56,12 @@ Docker Compose 会按照以下顺序启动服务，确保依赖关系正确：
 
 ### 数据库初始化
 
-PostgreSQL 容器会在首次启动时自动执行以下 SQL 脚本：
+PostgreSQL 容器启动后由后端通过 Flyway 自动完成数据库迁移：
 
-- `init.sql`: 创建表结构
-- `data.sql`: 插入示例数据
+- `V1__init_schema.sql`: 创建表结构、索引与默认分类
+- `V2__seed_data.sql`: 插入演示分类与标签数据
 
-这些脚本位于项目根目录，会自动挂载到容器的 `/docker-entrypoint-initdb.d/` 目录。
+迁移脚本位于 `back/src/main/resources/db/migration/`，无需手动挂载执行。
 
 ### 健康检查
 
