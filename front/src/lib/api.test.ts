@@ -77,7 +77,7 @@ describe('api services', () => {
 
     window.removeEventListener('tagnav-auth-required', listener);
     expect(listener).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith('Invalid username or password');
+    expect(toast.error).toHaveBeenCalledWith('Invalid username or password', { id: 'Invalid username or password' });
     expect(getAuthToken()).toBe('existing-session');
   });
 
@@ -109,7 +109,7 @@ describe('api services', () => {
     await expect(categoryService.create({ name: 'Tools', sortOrder: 0 })).rejects.toThrow(
       'Category already exists'
     );
-    expect(toast.error).toHaveBeenCalledWith('Category already exists');
+    expect(toast.error).toHaveBeenCalledWith('Category already exists', { id: 'Category already exists' });
   });
 
   it('uses backend message for HTTP errors', async () => {
@@ -124,7 +124,7 @@ describe('api services', () => {
     };
 
     await expect(tagService.delete(42)).rejects.toThrow('Tag not found');
-    expect(toast.error).toHaveBeenCalledWith('Tag not found');
+    expect(toast.error).toHaveBeenCalledWith('Tag not found', { id: 'Tag not found' });
   });
 
   it('shows a timeout message when the request aborts', async () => {
@@ -133,6 +133,6 @@ describe('api services', () => {
     };
 
     await expect(tagService.getAll()).rejects.toThrow('Request timed out');
-    expect(toast.error).toHaveBeenCalledWith('Request timed out');
+    expect(toast.error).toHaveBeenCalledWith('Request timed out', { id: 'Request timed out' });
   });
 });

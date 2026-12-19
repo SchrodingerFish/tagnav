@@ -150,7 +150,13 @@ public class AuthService {
         if (requesterId != null && requesterId.equals(targetId)) {
             throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Cannot change your own role");
         }
+        // Serialize role updates with registration so the last-admin invariant cannot be raced.
+        userMapper.acquireRegistrationLock();
         User target = requireUser(targetId);
+        if (ROLE_ADMIN.equals(target.getRole()) && ROLE_USER.equals(role)
+                && userMapper.countAdmins() <= 1) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Cannot remove the last admin");
+        }
         if (!role.equals(target.getRole())) {
             userMapper.updateRole(targetId, role);
             target.setRole(role);

@@ -248,6 +248,29 @@ class AuthServiceTest {
     }
 
     @Test
+    void updateRoleRejectsRemovingLastAdmin() {
+        when(userMapper.findById(2L)).thenReturn(user(2L, "bob", "ADMIN"));
+        when(userMapper.countAdmins()).thenReturn(1);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> authService.updateRole(1L, 2L, "USER"));
+
+        assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
+        verify(userMapper, never()).updateRole(any(), anyString());
+    }
+
+    @Test
+    void updateRoleAllowsDemotingAdminWhenAnotherExists() {
+        when(userMapper.findById(2L)).thenReturn(user(2L, "bob", "ADMIN"));
+        when(userMapper.countAdmins()).thenReturn(2);
+
+        UserResponse response = authService.updateRole(1L, 2L, "user");
+
+        assertEquals("USER", response.role());
+        verify(userMapper).updateRole(2L, "USER");
+    }
+
+    @Test
     void updateRoleNormalizesAndPersistsTargetRole() {
         when(userMapper.findById(2L)).thenReturn(user(2L, "bob", "USER"));
 

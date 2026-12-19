@@ -107,7 +107,7 @@ api.interceptors.response.use(
         return Promise.reject(new Error(res.message || 'Unauthorized'));
       }
       const message = res.message || 'Error';
-      toast.error(message);
+      toast.error(message, { id: message });
       return Promise.reject(new Error(message));
     }
     return response.data;
@@ -124,7 +124,7 @@ api.interceptors.response.use(
     const message =
       data?.message ||
       (error.code === 'ECONNABORTED' ? 'Request timed out' : error.message || 'Network Error');
-    toast.error(message);
+    toast.error(message, { id: message });
     return Promise.reject(new Error(message));
   }
 );
