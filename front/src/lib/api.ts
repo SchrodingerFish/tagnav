@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 import toast from 'react-hot-toast';
-import { clearApiToken, getApiToken, requestAuth } from './auth';
+import { clearAuthToken, getAuthToken, requestAuth } from './auth';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
@@ -13,7 +13,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = getApiToken();
+  const token = getAuthToken();
   if (token) {
     config.headers.set('Authorization', `Bearer ${token}`);
   }
@@ -21,8 +21,12 @@ api.interceptors.request.use((config) => {
 });
 
 function handleUnauthorized() {
-  clearApiToken();
+  clearAuthToken();
   requestAuth();
+}
+
+function isPublicAuthRequest(url?: string) {
+  return Boolean(url && (url.startsWith('/auth/login') || url.startsWith('/auth/register')));
 }
 
 export interface ApiResponse<T> {
@@ -51,6 +55,43 @@ export interface Category {
   updatedAt?: string;
 }
 
+export type UserRole = 'ADMIN' | 'USER';
+
+export interface User {
+  id: number;
+  username: string;
+  email?: string | null;
+  phone?: string | null;
+  role: UserRole;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
+export interface RegisterPayload {
+  username: string;
+  password: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface LoginPayload {
+  username: string;
+  password: string;
+}
+
+export interface UpdateProfilePayload {
+  username: string;
+  email?: string;
+  phone?: string;
+  currentPassword?: string;
+  newPassword?: string;
+}
+
 export type TagPayload = Pick<Tag, 'title' | 'url' | 'icon' | 'description' | 'categoryId'>;
 export type CategoryPayload = Pick<Category, 'name' | 'sortOrder'>;
 
@@ -73,7 +114,10 @@ api.interceptors.response.use(
   },
   (error) => {
     const data = error.response?.data as Partial<ApiResponse<unknown>> | undefined;
-    if (error.response?.status === 401 || data?.code === 401) {
+    if (
+      (error.response?.status === 401 || data?.code === 401) &&
+      !isPublicAuthRequest(error.config?.url)
+    ) {
       handleUnauthorized();
       return Promise.reject(new Error(data?.message || 'Unauthorized'));
     }
@@ -90,6 +134,20 @@ const request = {
   post: <T>(url: string, data?: unknown) => api.post<unknown, T>(url, data),
   put: <T>(url: string, data?: unknown) => api.put<unknown, T>(url, data),
   delete: <T = void>(url: string) => api.delete<unknown, T>(url),
+};
+
+export const authService = {
+  register: (payload: RegisterPayload) => request.post<AuthResponse>('/auth/register', payload),
+  login: (payload: LoginPayload) => request.post<AuthResponse>('/auth/login', payload),
+  me: () => request.get<User>('/auth/me'),
+  logout: () => request.post<void>('/auth/logout'),
+  updateProfile: (payload: UpdateProfilePayload) => request.put<User>('/auth/profile', payload),
+};
+
+export const adminService = {
+  listUsers: () => request.get<User[]>('/admin/users'),
+  updateRole: (id: number, role: UserRole) =>
+    request.put<User>(`/admin/users/${id}/role`, { role }),
 };
 
 export const tagService = {

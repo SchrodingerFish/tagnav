@@ -47,7 +47,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tagnav
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      APP_AUTH_TOKEN: "${API_TOKEN:?Set API_TOKEN in .env or environment}"
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_TIMEOUT: 1s

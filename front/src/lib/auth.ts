@@ -1,12 +1,12 @@
-const TOKEN_STORAGE_KEY = 'tagnav_api_token';
+const TOKEN_STORAGE_KEY = 'tagnav_session_token';
 export const TOKEN_COOKIE = 'tagnav_token';
 const AUTH_REQUIRED_EVENT = 'tagnav-auth-required';
-const TOKEN_DIALOG_EVENT = 'tagnav-token-dialog';
+const TOKEN_CHANGED_EVENT = 'tagnav-auth-token-changed';
 const TOKEN_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 export const AUTH_EVENTS = {
   required: AUTH_REQUIRED_EVENT,
-  openDialog: TOKEN_DIALOG_EVENT,
+  tokenChanged: TOKEN_CHANGED_EVENT,
 } as const;
 
 function readCookie(name: string): string {
@@ -16,12 +16,18 @@ function readCookie(name: string): string {
   return match ? decodeURIComponent(match.slice(prefix.length)) : '';
 }
 
-export function getApiToken(): string {
+function notifyTokenChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(TOKEN_CHANGED_EVENT));
+  }
+}
+
+export function getAuthToken(): string {
   if (typeof window === 'undefined') return '';
   return window.localStorage.getItem(TOKEN_STORAGE_KEY) || readCookie(TOKEN_COOKIE);
 }
 
-export function saveApiToken(token: string) {
+export function saveAuthToken(token: string) {
   if (typeof window === 'undefined') return;
   const trimmed = token.trim();
   window.localStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
@@ -29,12 +35,14 @@ export function saveApiToken(token: string) {
   document.cookie =
     `${TOKEN_COOKIE}=${encodeURIComponent(trimmed)}; Path=/; ` +
     `Max-Age=${TOKEN_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
+  notifyTokenChanged();
 }
 
-export function clearApiToken() {
+export function clearAuthToken() {
   if (typeof window === 'undefined') return;
   window.localStorage.removeItem(TOKEN_STORAGE_KEY);
   document.cookie = `${TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  notifyTokenChanged();
 }
 
 export function requestAuth() {
@@ -43,8 +51,14 @@ export function requestAuth() {
   }
 }
 
-export function openTokenDialog() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(TOKEN_DIALOG_EVENT));
+export function subscribeAuthToken(callback: () => void) {
+  if (typeof window === 'undefined') {
+    return () => {};
   }
+  window.addEventListener(TOKEN_CHANGED_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(TOKEN_CHANGED_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
 }

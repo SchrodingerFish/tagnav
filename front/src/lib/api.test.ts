@@ -1,8 +1,8 @@
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
-import { api, categoryService, tagService } from './api';
-import { clearApiToken, getApiToken, saveApiToken } from './auth';
+import { api, authService, categoryService, tagService } from './api';
+import { clearAuthToken, getAuthToken, saveAuthToken } from './auth';
 
 vi.mock('react-hot-toast', () => ({
   default: { error: vi.fn(), success: vi.fn() },
@@ -22,11 +22,11 @@ function mockAdapter(responseData: unknown, status = 200) {
 
 describe('api services', () => {
   afterEach(() => {
-    clearApiToken();
+    clearAuthToken();
   });
 
   it('attaches the stored bearer token to requests', async () => {
-    saveApiToken('secret-token');
+    saveAuthToken('secret-token');
     const adapter = mockAdapter({ code: 200, message: 'Success', data: [] });
 
     await tagService.getAll();
@@ -36,7 +36,7 @@ describe('api services', () => {
   });
 
   it('clears the token and requests auth without a toast on 401', async () => {
-    saveApiToken('stale-token');
+    saveAuthToken('stale-token');
     const listener = vi.fn();
     window.addEventListener('tagnav-auth-required', listener);
     api.defaults.adapter = async (config) => {
@@ -54,7 +54,31 @@ describe('api services', () => {
     window.removeEventListener('tagnav-auth-required', listener);
     expect(listener).toHaveBeenCalledTimes(1);
     expect(toast.error).not.toHaveBeenCalled();
-    expect(getApiToken()).toBe('');
+    expect(getAuthToken()).toBe('');
+  });
+
+  it('does not clear session and toasts when login fails with 401', async () => {
+    saveAuthToken('existing-session');
+    const listener = vi.fn();
+    window.addEventListener('tagnav-auth-required', listener);
+    api.defaults.adapter = async (config) => {
+      throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, {
+        data: { code: 401, message: 'Invalid username or password', data: null },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+      } as unknown as AxiosResponse);
+    };
+
+    await expect(authService.login({ username: 'alice', password: 'bad' })).rejects.toThrow(
+      'Invalid username or password'
+    );
+
+    window.removeEventListener('tagnav-auth-required', listener);
+    expect(listener).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('Invalid username or password');
+    expect(getAuthToken()).toBe('existing-session');
   });
 
   it('unwraps data when business code is 200', async () => {

@@ -4,15 +4,56 @@
     "search": "Search tags...",
     "newTag": "New Tag",
     "theme": "Toggle Theme",
-    "language": "Language"
+    "language": "Language",
+    "account": "Account"
   },
   "auth": {
-    "title": "API Access Token",
-    "description": "Enter the access token configured on the backend (APP_AUTH_TOKEN) to load your bookmarks.",
-    "placeholder": "Enter access token",
-    "save": "Save and continue",
-    "required": "Access token is required",
-    "saved": "Access token saved"
+    "loginTitle": "Sign in to TagNav",
+    "loginSubtitle": "Sign in with your account to manage bookmarks",
+    "registerTitle": "Create account",
+    "registerSubtitle": "Fill in the details below to register",
+    "loginTab": "Sign in",
+    "registerTab": "Register",
+    "username": "Username",
+    "usernamePlaceholder": "3-30 letters, numbers or underscore",
+    "email": "Email (optional)",
+    "emailPlaceholder": "name@example.com",
+    "phone": "Phone (optional)",
+    "phonePlaceholder": "e.g. 13800138000",
+    "password": "Password",
+    "passwordPlaceholder": "At least 8 characters",
+    "loginSubmit": "Sign in",
+    "registerSubmit": "Register and enter",
+    "submitting": "Submitting...",
+    "logout": "Sign out",
+    "firstUserHint": "The first registered user becomes an administrator."
+  },
+  "profile": {
+    "title": "Profile",
+    "username": "Username",
+    "email": "Email",
+    "emailPlaceholder": "name@example.com (leave empty to clear)",
+    "phone": "Phone",
+    "phonePlaceholder": "e.g. 13800138000 (leave empty to clear)",
+    "newPassword": "New password (optional)",
+    "newPasswordPlaceholder": "Leave empty to keep current password",
+    "currentPassword": "Current password",
+    "currentPasswordPlaceholder": "Required when changing password",
+    "currentPasswordRequired": "Current password is required to change password",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "saved": "Profile updated"
+  },
+  "admin": {
+    "title": "User Management",
+    "subtitle": "Manage roles and permissions for all users",
+    "empty": "No users yet",
+    "roleAdmin": "Administrator",
+    "roleUser": "User",
+    "makeAdmin": "Make admin",
+    "makeUser": "Make user",
+    "you": "you",
+    "roleUpdated": "Role updated"
   },
   "search": {
     "placeholder": {

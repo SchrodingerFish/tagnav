@@ -1,39 +1,50 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AUTH_EVENTS,
-  clearApiToken,
-  getApiToken,
-  openTokenDialog,
+  clearAuthToken,
+  getAuthToken,
   requestAuth,
-  saveApiToken,
+  saveAuthToken,
+  subscribeAuthToken,
   TOKEN_COOKIE,
 } from './auth';
 
 describe('auth token storage', () => {
-  it('saves, reads and clears the token from storage and cookie', () => {
-    saveApiToken('  secret-token  ');
+  afterEach(() => {
+    clearAuthToken();
+  });
 
-    expect(getApiToken()).toBe('secret-token');
-    expect(localStorage.getItem('tagnav_api_token')).toBe('secret-token');
+  it('saves, reads and clears the token from storage and cookie', () => {
+    saveAuthToken('  secret-token  ');
+
+    expect(getAuthToken()).toBe('secret-token');
+    expect(localStorage.getItem('tagnav_session_token')).toBe('secret-token');
     expect(document.cookie).toContain(`${TOKEN_COOKIE}=secret-token`);
 
-    clearApiToken();
-    expect(getApiToken()).toBe('');
+    clearAuthToken();
+    expect(getAuthToken()).toBe('');
     expect(document.cookie).not.toContain(`${TOKEN_COOKIE}=secret-token`);
   });
 
-  it('dispatches auth events', () => {
-    const required = vi.fn();
-    const open = vi.fn();
-    window.addEventListener(AUTH_EVENTS.required, required);
-    window.addEventListener(AUTH_EVENTS.openDialog, open);
+  it('notifies subscribers when the token changes', () => {
+    const callback = vi.fn();
+    const unsubscribe = subscribeAuthToken(callback);
+
+    saveAuthToken('token-a');
+    clearAuthToken();
+    unsubscribe();
+    saveAuthToken('token-b');
+
+    expect(callback).toHaveBeenCalledTimes(2);
+  });
+
+  it('dispatches auth required event', () => {
+    const listener = vi.fn();
+    window.addEventListener(AUTH_EVENTS.required, listener);
 
     requestAuth();
-    openTokenDialog();
 
-    window.removeEventListener(AUTH_EVENTS.required, required);
-    window.removeEventListener(AUTH_EVENTS.openDialog, open);
-    expect(required).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledTimes(1);
+    window.removeEventListener(AUTH_EVENTS.required, listener);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

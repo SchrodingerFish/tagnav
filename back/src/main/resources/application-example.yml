@@ -23,8 +23,8 @@ spring:
 
 app:
   auth:
-    # Required: shared bearer token for /api/** requests (env APP_AUTH_TOKEN).
-    token: change-me-in-production
+    # Session lifetime in hours (default 7 days).
+    session-ttl-hours: 168
   cors:
     # Optional: restrict browser origins allowed to call the API directly.
     allowed-origins: http://localhost:3000

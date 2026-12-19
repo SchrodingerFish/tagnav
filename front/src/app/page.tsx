@@ -1,4 +1,4 @@
-import { HomeClient } from '@/components/HomeClient';
+import { HomeShell } from '@/components/HomeShell';
 import { TOKEN_COOKIE } from '@/lib/auth';
 import type { ApiResponse, Category, Tag } from '@/lib/api';
 import { cookies } from 'next/headers';
@@ -48,5 +48,5 @@ async function loadInitialData(): Promise<InitialData | null> {
 
 export default async function Page() {
   const initialData = await loadInitialData();
-  return <HomeClient initialData={initialData} />;
+  return <HomeShell initialData={initialData} />;
 }

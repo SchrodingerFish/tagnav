@@ -10,6 +10,7 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ## ✨ 主要特性
 
+- **用户与权限**：支持用户注册、登录、退出、个人资料修改（用户名、邮箱、手机号、密码），分为 `ADMIN` / `USER` 角色，首个注册用户自动成为管理员，管理员可管理所有用户角色。
 - **书签管理**：轻松创建、编辑和删除书签（Tag）。
 - **分类组织**：支持自定义分类，对书签进行分组管理。
 - **多引擎搜索**：内置聚合搜索功能，支持本地标签搜索以及 Google、Baidu、DuckDuckGo 等外部搜索引擎。
@@ -60,13 +61,12 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 ```bash
 cd back
 # 参考 application-example.yml 创建 src/main/resources/application.yml
-# 必须配置认证令牌 app.auth.token（或通过环境变量 APP_AUTH_TOKEN 注入）
-APP_AUTH_TOKEN=change-me-in-production mvn spring-boot:run
+mvn spring-boot:run
 ```
 
-后端服务默认运行在 `http://localhost:8080`。所有 `/api/**` 请求必须携带 `Authorization: Bearer <token>` 请求头，否则返回 401。
+后端服务默认运行在 `http://localhost:8080`。除注册与登录接口外，所有 `/api/**` 请求都需要携带登录后获得的 `Authorization: Bearer <session-token>` 请求头，否则返回 401。
 
-前端首次访问会弹出令牌输入框，输入与 `APP_AUTH_TOKEN` 相同的令牌后即可使用；令牌保存在浏览器本地（同时写入 Cookie 供 SSR 首屏请求使用），也可随时通过导航栏的钥匙图标修改。
+前端首次访问会显示登录/注册页面：首个注册用户自动成为管理员（ADMIN），其余为普通用户（USER）。管理员可通过导航栏用户菜单进入“用户管理”调整其他用户角色；所有用户可在“个人资料”中修改用户名、邮箱、手机号与密码。
 
 ### 3. 前端启动
 

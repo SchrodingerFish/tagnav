@@ -46,7 +46,7 @@
 
 ### 一键部署
 ```bash
-# 在项目根目录执行（首次需准备 .env，设置 API_TOKEN 与数据库密码）
+# 在项目根目录执行（首次需准备 .env，设置数据库密码）
 cp .env.example .env
 # 编辑 .env 后启动
 docker-compose up -d

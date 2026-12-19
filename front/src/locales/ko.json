@@ -4,15 +4,56 @@
     "search": "태그 검색...",
     "newTag": "새 태그",
     "theme": "테마 전환",
-    "language": "언어"
+    "language": "언어",
+    "account": "계정"
   },
   "auth": {
-    "title": "API 액세스 토큰",
-    "description": "북마크에 접근하려면 백엔드에 설정한 액세스 토큰(APP_AUTH_TOKEN)을 입력하세요.",
-    "placeholder": "액세스 토큰 입력",
-    "save": "저장하고 계속",
-    "required": "액세스 토큰이 필요합니다",
-    "saved": "액세스 토큰이 저장되었습니다"
+    "loginTitle": "TagNav 로그인",
+    "loginSubtitle": "계정으로 로그인하여 북마크를 관리하세요",
+    "registerTitle": "계정 만들기",
+    "registerSubtitle": "아래 정보를 입력하여 가입하세요",
+    "loginTab": "로그인",
+    "registerTab": "회원가입",
+    "username": "사용자 이름",
+    "usernamePlaceholder": "3-30자 영문, 숫자 또는 밑줄",
+    "email": "이메일 (선택)",
+    "emailPlaceholder": "name@example.com",
+    "phone": "휴대폰 (선택)",
+    "phonePlaceholder": "예: 13800138000",
+    "password": "비밀번호",
+    "passwordPlaceholder": "8자 이상",
+    "loginSubmit": "로그인",
+    "registerSubmit": "가입하고 시작",
+    "submitting": "제출 중...",
+    "logout": "로그아웃",
+    "firstUserHint": "첫 번째 가입자는 자동으로 관리자가 됩니다."
+  },
+  "profile": {
+    "title": "개인 정보",
+    "username": "사용자 이름",
+    "email": "이메일",
+    "emailPlaceholder": "name@example.com (비워두면 삭제)",
+    "phone": "휴대폰",
+    "phonePlaceholder": "예: 13800138000 (비워두면 삭제)",
+    "newPassword": "새 비밀번호 (선택)",
+    "newPasswordPlaceholder": "비워두면 비밀번호를 변경하지 않습니다",
+    "currentPassword": "현재 비밀번호",
+    "currentPasswordPlaceholder": "비밀번호 변경 시 필수",
+    "currentPasswordRequired": "비밀번호를 변경하려면 현재 비밀번호가 필요합니다",
+    "save": "변경 저장",
+    "saving": "저장 중...",
+    "saved": "개인 정보가 업데이트되었습니다"
+  },
+  "admin": {
+    "title": "사용자 관리",
+    "subtitle": "모든 사용자의 역할과 권한을 관리합니다",
+    "empty": "사용자가 없습니다",
+    "roleAdmin": "관리자",
+    "roleUser": "일반 사용자",
+    "makeAdmin": "관리자로 지정",
+    "makeUser": "일반 사용자로 지정",
+    "you": "현재 계정",
+    "roleUpdated": "역할이 업데이트되었습니다"
   },
   "search": {
     "placeholder": {

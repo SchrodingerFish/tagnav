@@ -4,15 +4,56 @@
     "search": "タグを検索...",
     "newTag": "新規タグ",
     "theme": "テーマ切替",
-    "language": "言語"
+    "language": "言語",
+    "account": "アカウント"
   },
   "auth": {
-    "title": "API アクセストークン",
-    "description": "ブックマークにアクセスするには、バックエンドで設定したアクセストークン（APP_AUTH_TOKEN）を入力してください。",
-    "placeholder": "アクセストークンを入力",
-    "save": "保存して続行",
-    "required": "アクセストークンは必須です",
-    "saved": "アクセストークンを保存しました"
+    "loginTitle": "TagNav にログイン",
+    "loginSubtitle": "アカウントでログインしてブックマークを管理します",
+    "registerTitle": "アカウント作成",
+    "registerSubtitle": "以下の情報を入力して登録してください",
+    "loginTab": "ログイン",
+    "registerTab": "登録",
+    "username": "ユーザー名",
+    "usernamePlaceholder": "3-30 文字の英数字またはアンダースコア",
+    "email": "メール（任意）",
+    "emailPlaceholder": "name@example.com",
+    "phone": "電話番号（任意）",
+    "phonePlaceholder": "例：13800138000",
+    "password": "パスワード",
+    "passwordPlaceholder": "8 文字以上",
+    "loginSubmit": "ログイン",
+    "registerSubmit": "登録して開始",
+    "submitting": "送信中...",
+    "logout": "ログアウト",
+    "firstUserHint": "最初に登録したユーザーは自動的に管理者になります。"
+  },
+  "profile": {
+    "title": "プロフィール",
+    "username": "ユーザー名",
+    "email": "メール",
+    "emailPlaceholder": "name@example.com（空欄で削除）",
+    "phone": "電話番号",
+    "phonePlaceholder": "例：13800138000（空欄で削除）",
+    "newPassword": "新しいパスワード（任意）",
+    "newPasswordPlaceholder": "空欄の場合は変更しません",
+    "currentPassword": "現在のパスワード",
+    "currentPasswordPlaceholder": "パスワード変更時に必要です",
+    "currentPasswordRequired": "パスワードを変更するには現在のパスワードが必要です",
+    "save": "変更を保存",
+    "saving": "保存中...",
+    "saved": "プロフィールを更新しました"
+  },
+  "admin": {
+    "title": "ユーザー管理",
+    "subtitle": "全ユーザーのロールと権限を管理します",
+    "empty": "ユーザーがいません",
+    "roleAdmin": "管理者",
+    "roleUser": "一般ユーザー",
+    "makeAdmin": "管理者にする",
+    "makeUser": "一般ユーザーにする",
+    "you": "現在のアカウント",
+    "roleUpdated": "ロールを更新しました"
   },
   "search": {
     "placeholder": {

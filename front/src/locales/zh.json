@@ -4,15 +4,56 @@
     "search": "搜索标签...",
     "newTag": "新建标签",
     "theme": "切换主题",
-    "language": "语言"
+    "language": "语言",
+    "account": "账户"
   },
   "auth": {
-    "title": "API 访问令牌",
-    "description": "请输入后端配置的访问令牌（APP_AUTH_TOKEN），用于访问书签数据。",
-    "placeholder": "输入访问令牌",
-    "save": "保存并继续",
-    "required": "访问令牌不能为空",
-    "saved": "访问令牌已保存"
+    "loginTitle": "登录 TagNav",
+    "loginSubtitle": "使用账号密码登录以管理您的书签",
+    "registerTitle": "创建账号",
+    "registerSubtitle": "填写以下信息完成注册",
+    "loginTab": "登录",
+    "registerTab": "注册",
+    "username": "用户名",
+    "usernamePlaceholder": "3-30 位字母、数字或下划线",
+    "email": "邮箱（可选）",
+    "emailPlaceholder": "name@example.com",
+    "phone": "手机号（可选）",
+    "phonePlaceholder": "例如 13800138000",
+    "password": "密码",
+    "passwordPlaceholder": "至少 8 位",
+    "loginSubmit": "登录",
+    "registerSubmit": "注册并进入",
+    "submitting": "提交中...",
+    "logout": "退出登录",
+    "firstUserHint": "首个注册用户将自动成为管理员（admin）"
+  },
+  "profile": {
+    "title": "个人资料",
+    "username": "用户名",
+    "email": "邮箱",
+    "emailPlaceholder": "name@example.com（留空则清除）",
+    "phone": "手机号",
+    "phonePlaceholder": "例如 13800138000（留空则清除）",
+    "newPassword": "新密码（可选）",
+    "newPasswordPlaceholder": "留空则不修改密码",
+    "currentPassword": "当前密码",
+    "currentPasswordPlaceholder": "修改密码时必填",
+    "currentPasswordRequired": "修改密码时必须填写当前密码",
+    "save": "保存修改",
+    "saving": "保存中...",
+    "saved": "个人资料已更新"
+  },
+  "admin": {
+    "title": "用户管理",
+    "subtitle": "管理所有用户的角色权限",
+    "empty": "暂无用户",
+    "roleAdmin": "管理员",
+    "roleUser": "普通用户",
+    "makeAdmin": "设为管理员",
+    "makeUser": "设为普通用户",
+    "you": "当前账号",
+    "roleUpdated": "角色已更新"
   },
   "search": {
     "placeholder": {

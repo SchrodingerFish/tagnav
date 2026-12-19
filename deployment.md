@@ -83,7 +83,6 @@ SPRING_DATASOURCE_USERNAME: postgres
 SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
 SPRING_DATA_REDIS_HOST: redis
 SPRING_DATA_REDIS_PORT: 6379
-APP_AUTH_TOKEN: ${API_TOKEN} # 必填，所有 /api/** 请求需携带 Authorization: Bearer <token>
 ```
 
 #### Frontend 环境变量
@@ -99,7 +98,7 @@ BACKEND_URL: http://backend:8080 # 服务端渲染直接访问后端
 ### 启动服务
 
 ```bash
-# 首次部署：复制 .env.example 为 .env，并设置强随机的 API_TOKEN 与数据库密码
+# 首次部署：复制 .env.example 为 .env，并设置数据库密码
 cp .env.example .env
 # 后台启动
 docker-compose up -d

@@ -1,0 +1,81 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { ProfileModal } from './ProfileModal';
+import { USER_EVENTS } from '@/lib/userEvents';
+
+const { updateProfile, toastSuccess } = vi.hoisted(() => ({
+  updateProfile: vi.fn(),
+  toastSuccess: vi.fn(),
+}));
+
+vi.mock('@/components/AuthProvider', () => ({
+  useAuth: () => ({
+    user: {
+      id: 1,
+      username: 'alice',
+      email: 'alice@example.com',
+      phone: '13800138000',
+      role: 'USER',
+    },
+    loading: false,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    updateProfile,
+  }),
+}));
+
+vi.mock('react-hot-toast', () => ({
+  default: { success: toastSuccess, error: vi.fn() },
+}));
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+describe('ProfileModal', () => {
+  it('updates email and phone from the opened profile form', async () => {
+    const user = userEvent.setup();
+    updateProfile.mockResolvedValue(undefined);
+    render(<ProfileModal />);
+
+    act(() => {
+      window.dispatchEvent(new Event(USER_EVENTS.openProfile));
+    });
+
+    const emailInput = screen.getByDisplayValue('alice@example.com');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'new@example.com');
+    const phoneInput = screen.getByDisplayValue('13800138000');
+    await user.clear(phoneInput);
+    await user.type(phoneInput, '13900139000');
+    await user.click(screen.getByRole('button', { name: 'profile.save' }));
+
+    await waitFor(() => {
+      expect(updateProfile).toHaveBeenCalledWith({
+        username: 'alice',
+        email: 'new@example.com',
+        phone: '13900139000',
+        currentPassword: undefined,
+        newPassword: undefined,
+      });
+    });
+    expect(toastSuccess).toHaveBeenCalledWith('profile.saved');
+  });
+
+  it('requires current password when setting a new password', async () => {
+    const user = userEvent.setup();
+    render(<ProfileModal />);
+
+    act(() => {
+      window.dispatchEvent(new Event(USER_EVENTS.openProfile));
+    });
+
+    await user.type(screen.getByPlaceholderText('profile.newPasswordPlaceholder'), 'newpassword123');
+    await user.click(screen.getByRole('button', { name: 'profile.save' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('profile.currentPasswordRequired');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});

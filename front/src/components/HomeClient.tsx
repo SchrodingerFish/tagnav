@@ -13,7 +13,7 @@ import toast from 'react-hot-toast';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-interface InitialData {
+export interface InitialData {
   categories: Category[];
   tags: Tag[];
 }

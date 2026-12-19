@@ -1,9 +1,10 @@
 'use client';
 
-import { openTokenDialog } from '@/lib/auth';
+import { useAuth } from '@/components/AuthProvider';
 import { useClickOutside, useEscapeKey } from '@/lib/hooks';
+import { openAdminUsersDialog, openProfileDialog } from '@/lib/userEvents';
 import { cn } from '@/lib/utils';
-import { Command, KeyRound, Languages, Moon, Sun } from 'lucide-react';
+import { Command, Languages, LogOut, Moon, ShieldCheck, Sun, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -37,11 +38,16 @@ export function Navbar() {
   const isScrolled = useSyncExternalStore(subscribeScroll, getScrollSnapshot, getScrollServerSnapshot);
   const isDark = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getThemeServerSnapshot);
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const [isUserOpen, setIsUserOpen] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
 
   useClickOutside(isLangOpen, langMenuRef, () => setIsLangOpen(false));
   useEscapeKey(isLangOpen, () => setIsLangOpen(false));
+  useClickOutside(isUserOpen, userMenuRef, () => setIsUserOpen(false));
+  useEscapeKey(isUserOpen, () => setIsUserOpen(false));
 
   useEffect(() => {
     const syncLang = (lng: string) => {
@@ -110,15 +116,73 @@ export function Navbar() {
               </div>
             </div>
 
-            {/* API Token */}
-            <button
-              onClick={openTokenDialog}
-              aria-label={t('auth.title')}
-              className="p-2 rounded-full hover:bg-[var(--secondary)] transition-colors text-[var(--foreground)]"
-              title={t('auth.title')}
-            >
-              <KeyRound className="w-5 h-5" />
-            </button>
+            {/* User Menu */}
+            {user && (
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  onClick={() => setIsUserOpen(!isUserOpen)}
+                  aria-haspopup="menu"
+                  aria-expanded={isUserOpen}
+                  aria-label={t('navbar.account')}
+                  className="flex items-center gap-1.5 p-2 rounded-full hover:bg-[var(--secondary)] transition-colors text-[var(--foreground)]"
+                  title={user.username}
+                >
+                  <UserRound className="w-5 h-5" />
+                  <span className="hidden sm:inline text-sm font-medium max-w-24 truncate">
+                    {user.username}
+                  </span>
+                </button>
+                <div
+                  role="menu"
+                  className={cn(
+                    "absolute right-0 mt-2 w-52 bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl shadow-lg overflow-hidden transition-all duration-200 transform origin-top-right z-50",
+                    isUserOpen ? "opacity-100 visible scale-100" : "opacity-0 invisible scale-95"
+                  )}
+                >
+                  <div className="px-4 py-3 border-b border-[var(--border-color)]">
+                    <p className="text-sm font-medium text-[var(--foreground)] truncate">{user.username}</p>
+                    <p className="text-xs text-[var(--muted)] mt-0.5">
+                      {user.role === 'ADMIN' ? t('admin.roleAdmin') : t('admin.roleUser')}
+                    </p>
+                  </div>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setIsUserOpen(false);
+                      openProfileDialog();
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)] flex items-center gap-2 transition-colors"
+                  >
+                    <UserRound className="w-4 h-4" />
+                    {t('profile.title')}
+                  </button>
+                  {user.role === 'ADMIN' && (
+                    <button
+                      role="menuitem"
+                      onClick={() => {
+                        setIsUserOpen(false);
+                        openAdminUsersDialog();
+                      }}
+                      className="w-full px-4 py-2.5 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)] flex items-center gap-2 transition-colors"
+                    >
+                      <ShieldCheck className="w-4 h-4" />
+                      {t('admin.title')}
+                    </button>
+                  )}
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setIsUserOpen(false);
+                      logout();
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm text-red-500 hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    {t('auth.logout')}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Theme Toggle */}
             <button

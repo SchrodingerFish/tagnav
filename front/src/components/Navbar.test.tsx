@@ -2,19 +2,38 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Navbar } from './Navbar';
 
-const { mockI18n, changeLanguage } = vi.hoisted(() => {
+const { mockI18n, changeLanguage, logout, openProfile, openAdminUsers } = vi.hoisted(() => {
   const changeLanguage = vi.fn();
+  const logout = vi.fn();
+  const openProfile = vi.fn();
+  const openAdminUsers = vi.fn();
   const mockI18n = {
     language: 'zh',
     changeLanguage,
     on: vi.fn(),
     off: vi.fn(),
   };
-  return { mockI18n, changeLanguage };
+  return { mockI18n, changeLanguage, logout, openProfile, openAdminUsers };
 });
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: mockI18n }),
+}));
+
+vi.mock('@/components/AuthProvider', () => ({
+  useAuth: () => ({
+    user: { id: 1, username: 'alice', role: 'USER' },
+    loading: false,
+    logout,
+    login: vi.fn(),
+    register: vi.fn(),
+    updateProfile: vi.fn(),
+  }),
+}));
+
+vi.mock('@/lib/userEvents', () => ({
+  openProfileDialog: openProfile,
+  openAdminUsersDialog: openAdminUsers,
 }));
 
 describe('Navbar', () => {
@@ -58,5 +77,18 @@ describe('Navbar', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens profile and logs out from the user menu', () => {
+    render(<Navbar />);
+    const trigger = screen.getByRole('button', { name: 'navbar.account' });
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'profile.title' }));
+    expect(openProfile).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'auth.logout' }));
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 });
