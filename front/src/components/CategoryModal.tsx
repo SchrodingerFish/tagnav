@@ -2,11 +2,11 @@
 
 import { categoryService } from '@/lib/api';
 import type { CategoryPayload } from '@/lib/api';
-import { useEscapeKey } from '@/lib/hooks';
+import { useEscapeKey, useFocusTrap } from '@/lib/hooks';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface CategoryModalProps {
@@ -19,6 +19,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
   const [name, setName] = useState('');
   const [sortOrder, setSortOrder] = useState(0);
   const [loading, setLoading] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
   const resetForm = () => {
@@ -32,6 +33,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
   };
 
   useEscapeKey(isOpen, handleClose);
+  useFocusTrap(isOpen, dialogRef);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +63,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
           onClick={handleClose}
         >
           <motion.div
+            ref={dialogRef}
             className="bg-[var(--card-bg)] w-full max-w-md rounded-2xl shadow-2xl p-6 m-4 border border-[var(--border-color)]"
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -89,6 +92,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
                   type="text"
                   required
                   autoFocus
+                  maxLength={255}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[var(--secondary)] rounded-xl focus:ring-2 focus:ring-[var(--primary)] outline-none text-[var(--foreground)] placeholder-[var(--muted)] transition-all"

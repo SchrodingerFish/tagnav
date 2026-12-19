@@ -2,7 +2,7 @@
 
 import { tagService } from '@/lib/api';
 import type { Category, Tag, TagPayload } from '@/lib/api';
-import { useEscapeKey } from '@/lib/hooks';
+import { useEscapeKey, useFocusTrap } from '@/lib/hooks';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -35,6 +35,7 @@ export function TagModal({
   const { t } = useTranslation();
 
   const initializedRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -59,6 +60,7 @@ export function TagModal({
   }, [isOpen, tagToEdit, defaultCategoryId, categories]);
 
   useEscapeKey(isOpen, onClose);
+  useFocusTrap(isOpen, dialogRef);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,6 +102,7 @@ export function TagModal({
           onClick={onClose}
         >
           <motion.div
+            ref={dialogRef}
             className="bg-[var(--card-bg)] w-full max-w-md rounded-2xl shadow-2xl p-6 m-4 border border-[var(--border-color)]"
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -130,6 +133,7 @@ export function TagModal({
                   type="text"
                   required
                   autoFocus
+                  maxLength={255}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[var(--secondary)] rounded-xl focus:ring-2 focus:ring-[var(--primary)] outline-none text-[var(--foreground)] placeholder-[var(--muted)] transition-all"
@@ -142,6 +146,7 @@ export function TagModal({
                 <input
                   type="url"
                   required
+                  maxLength={2048}
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[var(--secondary)] rounded-xl focus:ring-2 focus:ring-[var(--primary)] outline-none text-[var(--foreground)] placeholder-[var(--muted)] transition-all"
@@ -167,6 +172,7 @@ export function TagModal({
                   <label className="block text-sm font-medium mb-1.5 text-[var(--foreground)]">{t('tag.modal.iconLabel')}</label>
                   <input
                     type="text"
+                    maxLength={32}
                     value={icon}
                     onChange={(e) => setIcon(e.target.value)}
                     className="w-full px-4 py-2.5 bg-[var(--secondary)] rounded-xl focus:ring-2 focus:ring-[var(--primary)] outline-none text-[var(--foreground)] placeholder-[var(--muted)] text-center transition-all"
@@ -178,6 +184,7 @@ export function TagModal({
               <div>
                 <label className="block text-sm font-medium mb-1.5 text-[var(--foreground)]">{t('tag.modal.descLabel')}</label>
                 <textarea
+                  maxLength={1000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className="w-full px-4 py-2.5 bg-[var(--secondary)] rounded-xl focus:ring-2 focus:ring-[var(--primary)] outline-none text-[var(--foreground)] placeholder-[var(--muted)] h-24 resize-none transition-all"

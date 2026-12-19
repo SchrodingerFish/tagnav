@@ -41,6 +41,17 @@ describe('GlobalModal', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('traps Tab focus inside the dialog', () => {
+    render(<GlobalModal />);
+
+    act(() => {
+      modal.confirm('Delete tag?', vi.fn(), vi.fn());
+    });
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'common.cancel' })).toHaveFocus();
+  });
+
   it('closes via Escape key', () => {
     const onCancel = vi.fn();
     render(<GlobalModal />);

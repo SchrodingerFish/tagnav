@@ -27,8 +27,8 @@
 
     <select id="search" resultMap="TagResultMap">
         SELECT <include refid="TagColumns"/> FROM tags
-        WHERE (title ILIKE CONCAT('%', #{keyword}, '%')
-           OR description ILIKE CONCAT('%', #{keyword}, '%'))
+        WHERE (title ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
+           OR description ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\')
         <if test="categoryId != null">
             AND category_id = #{categoryId}
         </if>

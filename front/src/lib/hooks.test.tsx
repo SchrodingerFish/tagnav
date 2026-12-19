@@ -1,7 +1,7 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { useClickOutside, useEscapeKey } from './hooks';
+import { useClickOutside, useEscapeKey, useFocusTrap } from './hooks';
 
 describe('useEscapeKey', () => {
   it('invokes callback only while active', () => {
@@ -19,6 +19,40 @@ describe('useEscapeKey', () => {
     rerender({ active: false });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onEscape).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useFocusTrap', () => {
+  function TrapComponent() {
+    const ref = useRef<HTMLDivElement>(null);
+    useFocusTrap(true, ref);
+    return (
+      <div ref={ref}>
+        <button>First</button>
+        <button>Last</button>
+      </div>
+    );
+  }
+
+  it('wraps Tab focus from the last element to the first and back', () => {
+    render(<TrapComponent />);
+    const first = screen.getByRole('button', { name: 'First' });
+    const last = screen.getByRole('button', { name: 'Last' });
+
+    last.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(first).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(last).toHaveFocus();
+  });
+
+  it('pulls focus into the container when outside', () => {
+    render(<TrapComponent />);
+    const first = screen.getByRole('button', { name: 'First' });
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(first).toHaveFocus();
   });
 });
 

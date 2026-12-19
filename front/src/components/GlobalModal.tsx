@@ -1,14 +1,15 @@
 'use client';
 
-import { useEscapeKey } from '@/lib/hooks';
+import { useEscapeKey, useFocusTrap } from '@/lib/hooks';
 import type { ConfirmModalDetail } from '@/lib/modal';
 import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export function GlobalModal() {
   const [config, setConfig] = useState<ConfirmModalDetail | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export function GlobalModal() {
   }, [config]);
 
   useEscapeKey(Boolean(config), handleClose);
+  useFocusTrap(Boolean(config), dialogRef);
 
   const isDanger = config?.variant === 'danger';
 
@@ -48,6 +50,7 @@ export function GlobalModal() {
           onClick={handleClose}
         >
           <motion.div
+            ref={dialogRef}
             className="relative w-full max-w-md bg-[var(--card-bg)] rounded-2xl shadow-2xl border border-[var(--border-color)] overflow-hidden"
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}

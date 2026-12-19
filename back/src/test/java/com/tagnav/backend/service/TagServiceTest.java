@@ -75,6 +75,17 @@ class TagServiceTest {
     }
 
     @Test
+    void searchTagsEscapesLikeWildcards() {
+        when(cacheService.<List<Tag>>get(anyString(), any(TypeReference.class)))
+                .thenReturn(Optional.empty());
+        when(tagMapper.search("100\\%\\_off\\\\path", 1L)).thenReturn(List.of());
+
+        tagService.searchTags("100%_off\\path", 1L);
+
+        verify(tagMapper).search("100\\%\\_off\\\\path", 1L);
+    }
+
+    @Test
     void createTagWithUnknownCategoryIsRejected() {
         Tag input = tag(null, "New");
         input.setCategoryId(99L);

@@ -63,7 +63,11 @@ public class TagService {
         if (cached.isPresent()) {
             return cached.get();
         }
-        List<Tag> tags = tagMapper.search(normalizedKeyword, categoryId);
+        String escapedKeyword = normalizedKeyword
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        List<Tag> tags = tagMapper.search(escapedKeyword, categoryId);
         cacheService.put(key, tags, SEARCH_TTL);
         return tags;
     }
