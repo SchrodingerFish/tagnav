@@ -40,6 +40,7 @@ public class AuthService {
     private final UserSessionMapper sessionMapper;
     private final PasswordEncoder passwordEncoder;
     private final Duration sessionTtl;
+    private final String dummyPasswordHash;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public AuthService(UserMapper userMapper,
@@ -50,6 +51,7 @@ public class AuthService {
         this.sessionMapper = sessionMapper;
         this.passwordEncoder = passwordEncoder;
         this.sessionTtl = Duration.ofHours(sessionTtlHours);
+        this.dummyPasswordHash = passwordEncoder.encode("tagnav-dummy-password");
     }
 
     @Transactional
@@ -69,13 +71,19 @@ public class AuthService {
         user.setPhone(phone);
         user.setRole(userMapper.countAdmins() == 0 ? ROLE_ADMIN : ROLE_USER);
         userMapper.insert(user);
-        return createAuthResponse(user);
+        User saved = userMapper.findById(user.getId());
+        return createAuthResponse(saved != null ? saved : user);
     }
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
         User user = userMapper.findByUsername(request.username().trim());
-        if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        if (user == null) {
+            // Burn a comparable hash comparison so unknown usernames do not reveal timing differences.
+            passwordEncoder.matches(request.password(), dummyPasswordHash);
+            throw new BusinessException(ErrorCode.UNAUTHORIZED.getCode(), "Invalid username or password");
+        }
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED.getCode(), "Invalid username or password");
         }
         sessionMapper.deleteExpired(LocalDateTime.now());

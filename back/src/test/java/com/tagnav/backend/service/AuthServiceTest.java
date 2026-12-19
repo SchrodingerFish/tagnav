@@ -116,6 +116,18 @@ class AuthServiceTest {
     }
 
     @Test
+    void loginRejectsUnknownUsernameWithDummyHashCheck() {
+        when(userMapper.findByUsername("ghost")).thenReturn(null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> authService.login(new LoginRequest("ghost", "password123")));
+
+        assertEquals(ErrorCode.UNAUTHORIZED.getCode(), exception.getCode());
+        verify(passwordEncoder).matches("password123", null);
+        verify(sessionMapper, never()).insert(any(UserSession.class));
+    }
+
+    @Test
     void loginRejectsWrongPassword() {
         when(userMapper.findByUsername("alice")).thenReturn(user(1L, "alice", "USER"));
         when(passwordEncoder.matches("wrong-password", "hashed-password")).thenReturn(false);
