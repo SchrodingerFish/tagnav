@@ -74,6 +74,7 @@ class SessionAuthFilterTest {
                 .andExpect(request -> {
                     assertEquals(7L, request.getRequest().getAttribute(SessionAuthFilter.ATTR_USER_ID));
                     assertEquals("USER", request.getRequest().getAttribute(SessionAuthFilter.ATTR_USER_ROLE));
+                    assertEquals("valid-token", request.getRequest().getAttribute(SessionAuthFilter.ATTR_TOKEN));
                 });
     }
 

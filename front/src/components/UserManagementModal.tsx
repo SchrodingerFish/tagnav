@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/AuthProvider';
 import { adminService } from '@/lib/api';
 import type { User } from '@/lib/api';
+import { AUTH_EVENTS } from '@/lib/auth';
 import { useEscapeKey, useFocusTrap } from '@/lib/hooks';
 import { USER_EVENTS } from '@/lib/userEvents';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -44,6 +45,12 @@ export function UserManagementModal() {
 
   useEscapeKey(isOpen, handleClose);
   useFocusTrap(isOpen, dialogRef);
+
+  useEffect(() => {
+    const handleAuthRequired = () => setIsOpen(false);
+    window.addEventListener(AUTH_EVENTS.required, handleAuthRequired);
+    return () => window.removeEventListener(AUTH_EVENTS.required, handleAuthRequired);
+  }, []);
 
   const handleToggleRole = async (target: User) => {
     const nextRole = target.role === 'ADMIN' ? 'USER' : 'ADMIN';

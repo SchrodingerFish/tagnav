@@ -11,7 +11,13 @@ import { GlobalModal } from './GlobalModal';
 import { ProfileModal } from './ProfileModal';
 import { UserManagementModal } from './UserManagementModal';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  initialHasToken = false,
+}: {
+  children: React.ReactNode;
+  initialHasToken?: boolean;
+}) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -27,7 +33,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <AuthProvider>
+        <AuthProvider initialHasToken={initialHasToken}>
           {children}
           <Toaster
             position="top-center"

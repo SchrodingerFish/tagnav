@@ -179,7 +179,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("bad-password", "hashed-password")).thenReturn(false);
 
         BusinessException exception = assertThrows(BusinessException.class,
-                () -> authService.updateProfile(1L,
+                () -> authService.updateProfile(1L, "current-token",
                         new UpdateProfileRequest("alice", null, null, "bad-password", "newpassword123")));
 
         assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
@@ -192,7 +192,7 @@ class AuthServiceTest {
         existing.setEmail("old@example.com");
         when(userMapper.findById(1L)).thenReturn(existing);
 
-        UserResponse response = authService.updateProfile(1L,
+        UserResponse response = authService.updateProfile(1L, "current-token",
                 new UpdateProfileRequest("alice2", "new@example.com", " 13900000000 ", null, null));
 
         assertEquals("alice2", response.username());
@@ -200,6 +200,23 @@ class AuthServiceTest {
         assertEquals("13900000000", response.phone());
         assertEquals("hashed-password", existing.getPasswordHash());
         verify(userMapper).update(existing);
+    }
+
+    @Test
+    void updateProfileWithNewPasswordRevokesOtherSessions() {
+        User existing = user(1L, "alice", "USER");
+        when(userMapper.findById(1L)).thenReturn(existing);
+        when(passwordEncoder.matches("old-password", "hashed-password")).thenReturn(true);
+        when(passwordEncoder.encode("newpassword123")).thenReturn("new-hash");
+
+        authService.updateProfile(1L, "current-token",
+                new UpdateProfileRequest("alice", null, null, "old-password", "newpassword123"));
+
+        ArgumentCaptor<String> hashCaptor = ArgumentCaptor.forClass(String.class);
+        verify(sessionMapper).deleteByUserIdExcept(org.mockito.ArgumentMatchers.eq(1L), hashCaptor.capture());
+        assertEquals(64, hashCaptor.getValue().length());
+        assertNotEquals("current-token", hashCaptor.getValue());
+        assertEquals("new-hash", existing.getPasswordHash());
     }
 
     @Test

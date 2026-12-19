@@ -23,10 +23,18 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const getServerToken = () => '';
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({
+  children,
+  initialHasToken = false,
+}: {
+  children: React.ReactNode;
+  initialHasToken?: boolean;
+}) {
   const queryClient = useQueryClient();
+  const getServerToken = useCallback(
+    () => (initialHasToken ? '__session__' : ''),
+    [initialHasToken]
+  );
   const token = useSyncExternalStore(subscribeAuthToken, getAuthToken, getServerToken);
   const hasToken = Boolean(token);
 

@@ -22,6 +22,7 @@ public class SessionAuthFilter extends OncePerRequestFilter {
 
     public static final String ATTR_USER_ID = "currentUserId";
     public static final String ATTR_USER_ROLE = "currentUserRole";
+    public static final String ATTR_TOKEN = "currentToken";
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String LOGIN_PATH = "/api/auth/login";
@@ -58,7 +59,8 @@ public class SessionAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        User user = authService.authenticate(extractBearerToken(request.getHeader(HttpHeaders.AUTHORIZATION)));
+        String rawToken = extractBearerToken(request.getHeader(HttpHeaders.AUTHORIZATION));
+        User user = authService.authenticate(rawToken);
         if (user == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -69,6 +71,7 @@ public class SessionAuthFilter extends OncePerRequestFilter {
         }
         request.setAttribute(ATTR_USER_ID, user.getId());
         request.setAttribute(ATTR_USER_ROLE, user.getRole());
+        request.setAttribute(ATTR_TOKEN, rawToken);
         filterChain.doFilter(request, response);
     }
 }

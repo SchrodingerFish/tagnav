@@ -48,7 +48,8 @@ public class AuthController {
     @PutMapping("/profile")
     public Result<UserResponse> updateProfile(
             @RequestAttribute(SessionAuthFilter.ATTR_USER_ID) Long userId,
+            @RequestAttribute(SessionAuthFilter.ATTR_TOKEN) String currentToken,
             @Valid @RequestBody UpdateProfileRequest request) {
-        return Result.success(authService.updateProfile(userId, request));
+        return Result.success(authService.updateProfile(userId, currentToken, request));
     }
 }

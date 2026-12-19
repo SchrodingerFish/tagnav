@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/components/AuthProvider';
+import { AUTH_EVENTS } from '@/lib/auth';
 import { useEscapeKey, useFocusTrap } from '@/lib/hooks';
 import { USER_EVENTS } from '@/lib/userEvents';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -48,6 +49,12 @@ export function ProfileModal() {
 
   useEscapeKey(isOpen, handleClose);
   useFocusTrap(isOpen, dialogRef);
+
+  useEffect(() => {
+    const handleAuthRequired = () => setIsOpen(false);
+    window.addEventListener(AUTH_EVENTS.required, handleAuthRequired);
+    return () => window.removeEventListener(AUTH_EVENTS.required, handleAuthRequired);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -17,6 +17,12 @@
         DELETE FROM user_sessions WHERE token_hash = #{tokenHash}
     </delete>
 
+    <delete id="deleteByUserIdExcept">
+        DELETE FROM user_sessions
+        WHERE user_id = #{userId}
+          AND token_hash != #{excludeTokenHash}
+    </delete>
+
     <delete id="deleteExpired">
         DELETE FROM user_sessions WHERE expires_at &lt;= #{now}
     </delete>

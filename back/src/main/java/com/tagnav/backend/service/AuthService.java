@@ -105,7 +105,7 @@ public class AuthService {
     }
 
     @Transactional
-    public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
+    public UserResponse updateProfile(Long userId, String currentRawToken, UpdateProfileRequest request) {
         User user = requireUser(userId);
         String username = request.username().trim();
         String email = normalizeNullable(request.email());
@@ -116,15 +116,20 @@ public class AuthService {
         user.setEmail(email);
         user.setPhone(phone);
 
+        boolean passwordChanged = false;
         if (request.newPassword() != null) {
             if (request.currentPassword() == null
                     || !passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Current password is incorrect");
             }
             user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+            passwordChanged = true;
         }
 
         userMapper.update(user);
+        if (passwordChanged && StringUtils.hasText(currentRawToken)) {
+            sessionMapper.deleteByUserIdExcept(userId, hashToken(currentRawToken));
+        }
         return UserResponse.from(requireUser(userId));
     }
 
