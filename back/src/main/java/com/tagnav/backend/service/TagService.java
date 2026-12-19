@@ -7,7 +7,9 @@ import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.mapper.TagMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +23,7 @@ public class TagService {
     private static final String SEARCH_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "search:";
     private static final Duration TAGS_TTL = Duration.ofMinutes(10);
     private static final Duration SEARCH_TTL = Duration.ofMinutes(2);
+    private static final int MAX_KEYWORD_LENGTH = 100;
     private static final TypeReference<List<Tag>> TAG_LIST_TYPE = new TypeReference<>() {};
 
     private final TagMapper tagMapper;
@@ -56,9 +59,15 @@ public class TagService {
 
     public List<Tag> searchTags(String keyword, Long categoryId) {
         String normalizedKeyword = keyword.trim();
+        if (normalizedKeyword.length() > MAX_KEYWORD_LENGTH) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(),
+                    "Keyword must be at most " + MAX_KEYWORD_LENGTH + " characters");
+        }
+        String lowerCaseKeyword = normalizedKeyword.toLowerCase(Locale.ROOT);
+        String keywordHash = DigestUtils.md5DigestAsHex(
+                lowerCaseKeyword.getBytes(StandardCharsets.UTF_8));
         String normalizedCategory = categoryId == null ? "all" : categoryId.toString();
-        String key = SEARCH_TAGS_KEY + normalizedCategory + ":"
-                + normalizedKeyword.toLowerCase(Locale.ROOT);
+        String key = SEARCH_TAGS_KEY + normalizedCategory + ":" + keywordHash;
         Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
         if (cached.isPresent()) {
             return cached.get();

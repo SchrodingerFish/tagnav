@@ -86,6 +86,18 @@ class TagServiceTest {
     }
 
     @Test
+    void searchTagsRejectsOverlongKeyword() {
+        String keyword = "a".repeat(101);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> tagService.searchTags(keyword, null));
+
+        assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
+        verifyNoInteractions(tagMapper);
+        verifyNoInteractions(cacheService);
+    }
+
+    @Test
     void createTagWithUnknownCategoryIsRejected() {
         Tag input = tag(null, "New");
         input.setCategoryId(99L);

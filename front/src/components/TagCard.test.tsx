@@ -7,11 +7,14 @@ vi.mock('react-i18next', () => ({
 }));
 
 const baseProps = {
-  title: 'React',
-  description: 'UI library',
-  url: 'https://react.dev',
+  tag: {
+    id: 1,
+    title: 'React',
+    description: 'UI library',
+    url: 'https://react.dev',
+    icon: '⚛️',
+  },
   category: 'Development',
-  icon: '⚛️',
   onDelete: vi.fn(),
   onEdit: vi.fn(),
 };
@@ -26,6 +29,17 @@ describe('TagCard', () => {
     expect(openSpy).toHaveBeenCalledWith('https://react.dev', '_blank', 'noopener,noreferrer');
   });
 
+  it('ignores non-http urls', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(
+      <TagCard {...baseProps} tag={{ ...baseProps.tag, url: 'javascript:alert(1)' }} />
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'React' }));
+
+    expect(openSpy).not.toHaveBeenCalled();
+  });
+
   it('opens the menu without navigating and triggers edit', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     const onEdit = vi.fn();
@@ -35,6 +49,7 @@ describe('TagCard', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'common.edit' }));
 
     expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onEdit).toHaveBeenCalledWith(baseProps.tag);
     expect(openSpy).not.toHaveBeenCalled();
   });
 

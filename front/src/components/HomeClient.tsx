@@ -10,7 +10,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookmarkX, SearchX, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface InitialData {
@@ -50,33 +50,42 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
     staleTime: 30_000,
   });
 
-  const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
+  const categoryNameById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories]
+  );
   const showSkeleton = isLoading && !isPlaceholderData;
 
-  const invalidateTags = () => queryClient.invalidateQueries({ queryKey: ['tags'] });
+  const invalidateTags = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
+    [queryClient]
+  );
 
-  const handleEdit = (tag: Tag) => {
+  const handleEdit = useCallback((tag: Tag) => {
     setTagToEdit(tag);
     setIsModalOpen(true);
-  };
+  }, []);
 
-  const handleDeleteTag = (tagId: number) => {
-    modal.confirm(
-      t('tag.deleteConfirm'),
-      async () => {
-        try {
-          await tagService.delete(tagId);
-          toast.success(t('common.deleteSuccess'));
-          await invalidateTags();
-        } catch (error) {
-          console.error('Failed to delete tag:', error);
-        }
-      },
-      undefined,
-      undefined,
-      'danger'
-    );
-  };
+  const handleDeleteTag = useCallback(
+    (tag: Tag) => {
+      modal.confirm(
+        t('tag.deleteConfirm'),
+        async () => {
+          try {
+            await tagService.delete(tag.id);
+            toast.success(t('common.deleteSuccess'));
+            await invalidateTags();
+          } catch (error) {
+            console.error('Failed to delete tag:', error);
+          }
+        },
+        undefined,
+        undefined,
+        'danger'
+      );
+    },
+    [t, invalidateTags]
+  );
 
   const handleDeleteCategory = (categoryId: number) => {
     modal.confirm(
@@ -170,6 +179,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
                 {/* Search Input */}
                 <input
                   type="text"
+                  maxLength={100}
                   placeholder={t(`search.placeholder.${searchEngine}`, { defaultValue: t('search.placeholder.tags') })}
                   value={searchQuery}
                   onChange={(e) => handleQueryChange(e.target.value)}
@@ -326,16 +336,13 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
                   className="h-52"
                 >
                   <TagCard
-                    title={tag.title}
-                    description={tag.description || ''}
-                    url={tag.url}
+                    tag={tag}
                     category={
                       (tag.categoryId != null ? categoryNameById.get(tag.categoryId) : undefined) ||
                       t('category.uncategorized')
                     }
-                    icon={tag.icon}
-                    onDelete={() => handleDeleteTag(tag.id)}
-                    onEdit={() => handleEdit(tag)}
+                    onDelete={handleDeleteTag}
+                    onEdit={handleEdit}
                   />
                 </motion.div>
               ))}

@@ -1,19 +1,19 @@
+import type { Tag } from '@/lib/api';
 import { useClickOutside, useEscapeKey } from '@/lib/hooks';
+import { isSafeHttpUrl } from '@/lib/utils';
 import { Edit, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface TagCardProps {
-  title: string;
-  description: string;
-  url: string;
+  tag: Tag;
   category: string;
-  icon?: string;
-  onDelete: () => void;
-  onEdit: () => void;
+  onDelete: (tag: Tag) => void;
+  onEdit: (tag: Tag) => void;
 }
 
-export function TagCard({ title, description, url, category, icon, onDelete, onEdit }: TagCardProps) {
+export const TagCard = memo(function TagCard({ tag, category, onDelete, onEdit }: TagCardProps) {
+  const { title, description, url, icon } = tag;
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
@@ -22,6 +22,7 @@ export function TagCard({ title, description, url, category, icon, onDelete, onE
   useEscapeKey(showMenu, () => setShowMenu(false));
 
   const handleVisit = () => {
+    if (!isSafeHttpUrl(url)) return;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -63,7 +64,7 @@ export function TagCard({ title, description, url, category, icon, onDelete, onE
                 role="menuitem"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onEdit();
+                  onEdit(tag);
                   setShowMenu(false);
                 }}
                 className="w-full px-4 py-2.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
@@ -75,7 +76,7 @@ export function TagCard({ title, description, url, category, icon, onDelete, onE
                 role="menuitem"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onDelete();
+                  onDelete(tag);
                   setShowMenu(false);
                 }}
                 className="w-full px-4 py-2.5 text-left text-sm text-red-500 hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
@@ -101,4 +102,4 @@ export function TagCard({ title, description, url, category, icon, onDelete, onE
       </div>
     </div>
   );
-}
+});

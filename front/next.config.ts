@@ -5,6 +5,7 @@ const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8080";
 const nextConfig: NextConfig = {
   output: 'standalone',
   devIndicators: false,
+  poweredByHeader: false,
   async rewrites() {
     return [
       {
