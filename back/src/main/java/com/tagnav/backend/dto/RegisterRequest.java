@@ -20,7 +20,7 @@ public record RegisterRequest(
         @Size(max = 255, message = "Email must be at most 255 characters")
         String email,
 
-        @Pattern(regexp = "^$|^\\+?[0-9][0-9\\-\\s]{4,19}$", message = "Invalid phone number")
+        @Pattern(regexp = "^$|^(?=.*[0-9])\\+?[0-9\\-\\s]{5,19}$", message = "Invalid phone number")
         String phone
 ) {
 }

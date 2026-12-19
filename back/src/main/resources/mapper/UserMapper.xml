@@ -17,8 +17,8 @@
         id, username, password_hash, email, phone, role, created_at, updated_at
     </sql>
 
-    <select id="count" resultType="int">
-        SELECT COUNT(*) FROM users
+    <select id="countAdmins" resultType="int">
+        SELECT COUNT(*) FROM users WHERE role = 'ADMIN'
     </select>
 
     <select id="acquireRegistrationLock" resultType="int">

@@ -67,7 +67,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setEmail(email);
         user.setPhone(phone);
-        user.setRole(userMapper.count() == 0 ? ROLE_ADMIN : ROLE_USER);
+        user.setRole(userMapper.countAdmins() == 0 ? ROLE_ADMIN : ROLE_USER);
         userMapper.insert(user);
         return createAuthResponse(user);
     }

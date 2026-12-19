@@ -54,6 +54,23 @@ class AuthControllerTest {
     }
 
     @Test
+    void registerRejectsTooLongPhoneAndPassword() throws Exception {
+        String longPhone = "\"+12345678901234567890\"";
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"alice\",\"password\":\"password123\",\"phone\":" + longPhone + "}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"alice\",\"password\":\"" + "a".repeat(73) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
     void loginReturnsTokenAndUser() throws Exception {
         UserResponse user = new UserResponse(1L, "alice", null, null, "ADMIN", null, null);
         when(authService.login(any(LoginRequest.class))).thenReturn(new AuthResponse("session-token", user));

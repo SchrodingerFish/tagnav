@@ -64,7 +64,7 @@ class AuthServiceTest {
 
     @Test
     void firstRegisteredUserBecomesAdmin() {
-        when(userMapper.count()).thenReturn(0);
+        when(userMapper.countAdmins()).thenReturn(0);
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
         doAnswer(invocation -> {
             User inserted = invocation.getArgument(0);
@@ -88,7 +88,7 @@ class AuthServiceTest {
 
     @Test
     void subsequentRegisteredUserIsRegularUser() {
-        when(userMapper.count()).thenReturn(1);
+        when(userMapper.countAdmins()).thenReturn(1);
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
         doAnswer(invocation -> {
             User inserted = invocation.getArgument(0);

@@ -4,6 +4,7 @@ import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.common.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -39,6 +40,13 @@ public class GlobalExceptionHandler {
         log.warn("Bad request: {}", e.getMessage());
         return ResponseEntity.badRequest()
                 .body(Result.error(ErrorCode.PARAM_ERROR.getCode(), "Invalid request data"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Result<?>> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        log.warn("Data integrity violation: {}", e.getMostSpecificCause().getMessage());
+        return ResponseEntity.badRequest()
+                .body(Result.error(ErrorCode.PARAM_ERROR.getCode(), "Data conflict or constraint violation"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
