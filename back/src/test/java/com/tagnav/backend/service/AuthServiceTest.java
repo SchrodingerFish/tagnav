@@ -142,25 +142,24 @@ class AuthServiceTest {
 
     @Test
     void authenticateReturnsNullWhenSessionMissing() {
-        when(sessionMapper.findUserIdByTokenHash(anyString(), any(LocalDateTime.class))).thenReturn(null);
+        when(userMapper.findBySessionTokenHash(anyString(), any(LocalDateTime.class))).thenReturn(null);
 
         assertNull(authService.authenticate("raw-token"));
-        verify(userMapper, never()).findById(any());
     }
 
     @Test
-    void authenticateMapsSessionToUser() {
+    void authenticateMapsSessionToUserWithSingleQuery() {
         User user = user(5L, "alice", "ADMIN");
-        when(sessionMapper.findUserIdByTokenHash(anyString(), any(LocalDateTime.class))).thenReturn(5L);
-        when(userMapper.findById(5L)).thenReturn(user);
+        when(userMapper.findBySessionTokenHash(anyString(), any(LocalDateTime.class))).thenReturn(user);
 
         User result = authService.authenticate("raw-token");
 
         assertSame(user, result);
         ArgumentCaptor<String> hashCaptor = ArgumentCaptor.forClass(String.class);
-        verify(sessionMapper).findUserIdByTokenHash(hashCaptor.capture(), any(LocalDateTime.class));
+        verify(userMapper).findBySessionTokenHash(hashCaptor.capture(), any(LocalDateTime.class));
         assertEquals(64, hashCaptor.getValue().length());
         assertNotEquals("raw-token", hashCaptor.getValue());
+        verify(userMapper, never()).findById(any());
     }
 
     @Test

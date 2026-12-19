@@ -33,6 +33,14 @@
         SELECT <include refid="UserColumns"/> FROM users WHERE LOWER(username) = LOWER(#{username})
     </select>
 
+    <select id="findBySessionTokenHash" resultMap="UserResultMap">
+        SELECT u.id, u.username, u.password_hash, u.email, u.phone, u.role, u.created_at, u.updated_at
+        FROM users u
+        INNER JOIN user_sessions s ON s.user_id = u.id
+        WHERE s.token_hash = #{tokenHash}
+          AND s.expires_at &gt; #{now}
+    </select>
+
     <select id="countByUsername" resultType="int">
         SELECT COUNT(*) FROM users
         WHERE LOWER(username) = LOWER(#{username})

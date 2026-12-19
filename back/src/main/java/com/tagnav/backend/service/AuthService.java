@@ -86,11 +86,7 @@ public class AuthService {
         if (!StringUtils.hasText(rawToken)) {
             return null;
         }
-        Long userId = sessionMapper.findUserIdByTokenHash(hashToken(rawToken), LocalDateTime.now());
-        if (userId == null) {
-            return null;
-        }
-        return userMapper.findById(userId);
+        return userMapper.findBySessionTokenHash(hashToken(rawToken), LocalDateTime.now());
     }
 
     @Transactional

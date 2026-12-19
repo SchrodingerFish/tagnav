@@ -16,6 +16,8 @@ public interface UserMapper {
 
     User findByUsername(String username);
 
+    User findBySessionTokenHash(@Param("tokenHash") String tokenHash, @Param("now") java.time.LocalDateTime now);
+
     int countByUsername(@Param("username") String username, @Param("excludeId") Long excludeId);
 
     int countByEmail(@Param("email") String email, @Param("excludeId") Long excludeId);

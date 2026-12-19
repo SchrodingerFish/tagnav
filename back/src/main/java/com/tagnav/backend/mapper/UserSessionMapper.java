@@ -10,8 +10,6 @@ import java.time.LocalDateTime;
 public interface UserSessionMapper {
     void insert(UserSession session);
 
-    Long findUserIdByTokenHash(@Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
-
     void deleteByTokenHash(String tokenHash);
 
     void deleteByUserIdExcept(@Param("userId") Long userId, @Param("excludeTokenHash") String excludeTokenHash);
