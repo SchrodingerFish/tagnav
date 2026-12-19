@@ -43,7 +43,8 @@ export function AuthProvider({
     queryFn: () => authService.me(),
     enabled: hasToken,
     retry: false,
-    staleTime: Infinity,
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {

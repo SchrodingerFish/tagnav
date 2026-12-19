@@ -14,5 +14,5 @@ public interface UserSessionMapper {
 
     void deleteByUserIdExcept(@Param("userId") Long userId, @Param("excludeTokenHash") String excludeTokenHash);
 
-    void deleteExpired(@Param("now") LocalDateTime now);
+    int deleteExpired(@Param("now") LocalDateTime now);
 }
