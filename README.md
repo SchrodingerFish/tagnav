@@ -43,7 +43,7 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ### 前置要求
 
-- Node.js 18+
+- Node.js 20.9+
 - Java JDK 17+
 - PostgreSQL 数据库
 
@@ -59,11 +59,14 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ```bash
 cd back
-# 配置 src/main/resources/application.yml 中的数据库连接信息
-mvn spring-boot:run
+# 参考 application-example.yml 创建 src/main/resources/application.yml
+# 必须配置认证令牌 app.auth.token（或通过环境变量 APP_AUTH_TOKEN 注入）
+APP_AUTH_TOKEN=change-me-in-production mvn spring-boot:run
 ```
 
-后端服务默认运行在 `http://localhost:8080`。
+后端服务默认运行在 `http://localhost:8080`。所有 `/api/**` 请求必须携带 `Authorization: Bearer <token>` 请求头，否则返回 401。
+
+前端首次访问会弹出令牌输入框，输入与 `APP_AUTH_TOKEN` 相同的令牌后即可使用；令牌保存在浏览器本地（同时写入 Cookie 供 SSR 首屏请求使用），也可随时通过导航栏的钥匙图标修改。
 
 ### 3. 前端启动
 

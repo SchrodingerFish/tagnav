@@ -6,6 +6,14 @@
     "theme": "Toggle Theme",
     "language": "Language"
   },
+  "auth": {
+    "title": "API Access Token",
+    "description": "Enter the access token configured on the backend (APP_AUTH_TOKEN) to load your bookmarks.",
+    "placeholder": "Enter access token",
+    "save": "Save and continue",
+    "required": "Access token is required",
+    "saved": "Access token saved"
+  },
   "search": {
     "placeholder": {
       "tags": "Search your tags...",

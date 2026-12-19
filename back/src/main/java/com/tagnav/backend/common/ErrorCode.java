@@ -4,6 +4,7 @@ public enum ErrorCode {
     SUCCESS(200, "Success"),
     INTERNAL_ERROR(500, "Internal Server Error"),
     PARAM_ERROR(400, "Parameter Error"),
+    UNAUTHORIZED(401, "Unauthorized"),
     NOT_FOUND(404, "Not Found");
 
     private final int code;

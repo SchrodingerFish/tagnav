@@ -6,6 +6,14 @@
     "theme": "切换主题",
     "language": "语言"
   },
+  "auth": {
+    "title": "API 访问令牌",
+    "description": "请输入后端配置的访问令牌（APP_AUTH_TOKEN），用于访问书签数据。",
+    "placeholder": "输入访问令牌",
+    "save": "保存并继续",
+    "required": "访问令牌不能为空",
+    "saved": "访问令牌已保存"
+  },
   "search": {
     "placeholder": {
       "tags": "搜索您的标签...",

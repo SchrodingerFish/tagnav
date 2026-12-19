@@ -6,6 +6,14 @@
     "theme": "テーマ切替",
     "language": "言語"
   },
+  "auth": {
+    "title": "API アクセストークン",
+    "description": "ブックマークにアクセスするには、バックエンドで設定したアクセストークン（APP_AUTH_TOKEN）を入力してください。",
+    "placeholder": "アクセストークンを入力",
+    "save": "保存して続行",
+    "required": "アクセストークンは必須です",
+    "saved": "アクセストークンを保存しました"
+  },
   "search": {
     "placeholder": {
       "tags": "タグを検索...",

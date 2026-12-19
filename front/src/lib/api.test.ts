@@ -1,7 +1,8 @@
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import { api, categoryService, tagService } from './api';
+import { clearApiToken, getApiToken, saveApiToken } from './auth';
 
 vi.mock('react-hot-toast', () => ({
   default: { error: vi.fn(), success: vi.fn() },
@@ -20,6 +21,42 @@ function mockAdapter(responseData: unknown, status = 200) {
 }
 
 describe('api services', () => {
+  afterEach(() => {
+    clearApiToken();
+  });
+
+  it('attaches the stored bearer token to requests', async () => {
+    saveApiToken('secret-token');
+    const adapter = mockAdapter({ code: 200, message: 'Success', data: [] });
+
+    await tagService.getAll();
+
+    const config = adapter.mock.calls[0][0];
+    expect(config.headers.Authorization).toBe('Bearer secret-token');
+  });
+
+  it('clears the token and requests auth without a toast on 401', async () => {
+    saveApiToken('stale-token');
+    const listener = vi.fn();
+    window.addEventListener('tagnav-auth-required', listener);
+    api.defaults.adapter = async (config) => {
+      throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, {
+        data: { code: 401, message: 'Unauthorized', data: null },
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+      } as unknown as AxiosResponse);
+    };
+
+    await expect(tagService.getAll()).rejects.toThrow('Unauthorized');
+
+    window.removeEventListener('tagnav-auth-required', listener);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(getApiToken()).toBe('');
+  });
+
   it('unwraps data when business code is 200', async () => {
     const tags = [{ id: 1, title: 'React', url: 'https://react.dev' }];
     const adapter = mockAdapter({ code: 200, message: 'Success', data: tags });

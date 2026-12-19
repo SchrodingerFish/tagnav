@@ -21,10 +21,13 @@ spring:
       timeout: 1s
       connect-timeout: 1s
 
-# Optional: restrict browser origins allowed to call the API directly.
-# app:
-#   cors:
-#     allowed-origins: http://localhost:3000
+app:
+  auth:
+    # Required: shared bearer token for /api/** requests (env APP_AUTH_TOKEN).
+    token: change-me-in-production
+  cors:
+    # Optional: restrict browser origins allowed to call the API directly.
+    allowed-origins: http://localhost:3000
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml

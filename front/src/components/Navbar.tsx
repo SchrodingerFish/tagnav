@@ -1,8 +1,9 @@
 'use client';
 
+import { openTokenDialog } from '@/lib/auth';
 import { useClickOutside, useEscapeKey } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
-import { Command, Languages, Moon, Sun } from 'lucide-react';
+import { Command, KeyRound, Languages, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -108,6 +109,16 @@ export function Navbar() {
                 <button role="menuitem" onClick={() => changeLanguage('ko')} className="w-full px-4 py-2 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)]">한국어</button>
               </div>
             </div>
+
+            {/* API Token */}
+            <button
+              onClick={openTokenDialog}
+              aria-label={t('auth.title')}
+              className="p-2 rounded-full hover:bg-[var(--secondary)] transition-colors text-[var(--foreground)]"
+              title={t('auth.title')}
+            >
+              <KeyRound className="w-5 h-5" />
+            </button>
 
             {/* Theme Toggle */}
             <button

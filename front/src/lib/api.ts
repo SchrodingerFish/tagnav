@@ -1,5 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 import toast from 'react-hot-toast';
+import { clearApiToken, getApiToken, requestAuth } from './auth';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
@@ -10,6 +11,19 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+api.interceptors.request.use((config) => {
+  const token = getApiToken();
+  if (token) {
+    config.headers.set('Authorization', `Bearer ${token}`);
+  }
+  return config;
+});
+
+function handleUnauthorized() {
+  clearApiToken();
+  requestAuth();
+}
 
 export interface ApiResponse<T> {
   code: number;
@@ -47,6 +61,10 @@ api.interceptors.response.use(
       if (res.code === 200) {
         return res.data;
       }
+      if (res.code === 401) {
+        handleUnauthorized();
+        return Promise.reject(new Error(res.message || 'Unauthorized'));
+      }
       const message = res.message || 'Error';
       toast.error(message);
       return Promise.reject(new Error(message));
@@ -55,6 +73,10 @@ api.interceptors.response.use(
   },
   (error) => {
     const data = error.response?.data as Partial<ApiResponse<unknown>> | undefined;
+    if (error.response?.status === 401 || data?.code === 401) {
+      handleUnauthorized();
+      return Promise.reject(new Error(data?.message || 'Unauthorized'));
+    }
     const message =
       data?.message ||
       (error.code === 'ECONNABORTED' ? 'Request timed out' : error.message || 'Network Error');

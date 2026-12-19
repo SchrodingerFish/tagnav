@@ -1,5 +1,7 @@
 import { HomeClient } from '@/components/HomeClient';
+import { TOKEN_COOKIE } from '@/lib/auth';
 import type { ApiResponse, Category, Tag } from '@/lib/api';
+import { cookies } from 'next/headers';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,9 +12,10 @@ interface InitialData {
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8080';
 
-async function fetchJson<T>(path: string): Promise<T> {
+async function fetchJson<T>(path: string, token: string): Promise<T> {
   const response = await fetch(`${BACKEND_URL}${path}`, {
     cache: 'no-store',
+    headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) {
@@ -27,9 +30,14 @@ async function fetchJson<T>(path: string): Promise<T> {
 
 async function loadInitialData(): Promise<InitialData | null> {
   try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(TOKEN_COOKIE)?.value;
+    if (!token) {
+      return null;
+    }
     const [categories, tags] = await Promise.all([
-      fetchJson<Category[]>('/api/categories'),
-      fetchJson<Tag[]>('/api/tags'),
+      fetchJson<Category[]>('/api/categories', token),
+      fetchJson<Tag[]>('/api/tags', token),
     ]);
     return { categories, tags };
   } catch (error) {

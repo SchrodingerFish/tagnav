@@ -7,6 +7,7 @@ import { I18nextProvider } from 'react-i18next';
 import '../lib/i18n';
 import i18n from '../lib/i18n';
 import { GlobalModal } from './GlobalModal';
+import { TokenDialog } from './TokenDialog';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -39,6 +40,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           }}
         />
         <GlobalModal />
+        <TokenDialog />
       </I18nextProvider>
     </QueryClientProvider>
   );
