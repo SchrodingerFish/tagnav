@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from './AuthProvider';
 import { authService } from '@/lib/api';
-import { clearAuthToken, getAuthToken, requestAuth } from '@/lib/auth';
+import { clearAuthToken, getAuthToken, requestAuth, saveAuthToken } from '@/lib/auth';
 
 vi.mock('@/lib/api', () => ({
   authService: {
@@ -52,6 +52,19 @@ describe('AuthProvider', () => {
     });
     expect(getAuthToken()).toBe('session-token');
     expect(authService.login).toHaveBeenCalledWith({ username: 'alice', password: 'password123' });
+  });
+
+  it('restores the session from an existing stored token', async () => {
+    saveAuthToken('stored-token');
+    vi.mocked(authService.me).mockResolvedValue(alice);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => {
+      expect(result.current.user?.username).toBe('alice');
+    });
+    expect(result.current.loading).toBe(false);
+    expect(authService.me).toHaveBeenCalledTimes(1);
   });
 
   it('updates the cached user after profile changes', async () => {

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tagnav.backend.config.SessionAuthFilter;
 import com.tagnav.backend.dto.AuthResponse;
 import com.tagnav.backend.dto.LoginRequest;
+import com.tagnav.backend.dto.RegisterRequest;
 import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.exception.GlobalExceptionHandler;
 import com.tagnav.backend.service.AuthService;
@@ -68,6 +69,20 @@ class AuthControllerTest {
                         .content("{\"username\":\"alice\",\"password\":\"" + "a".repeat(73) + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void registerAcceptsFormattedPhone() throws Exception {
+        when(authService.register(any(RegisterRequest.class))).thenReturn(new AuthResponse(
+                "session-token",
+                new UserResponse(1L, "alice", "alice@example.com", "138-0013-8000", "USER", null, null)));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"alice\",\"password\":\"password123\","
+                                + "\"email\":\"alice@example.com\",\"phone\":\"138-0013-8000\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.phone").value("138-0013-8000"));
     }
 
     @Test
