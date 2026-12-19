@@ -59,6 +59,35 @@ describe('TagModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('lets a new tag be left uncategorized', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onSuccess = vi.fn();
+    vi.mocked(tagService.create).mockResolvedValue({
+      id: 11,
+      title: 'Plain link',
+      url: 'https://example.com',
+    });
+
+    render(
+      <TagModal isOpen onClose={onClose} onSuccess={onSuccess} categories={categories} />
+    );
+
+    const categorySelect = screen.getByRole('combobox');
+    await user.selectOptions(categorySelect, '');
+    expect(categorySelect).toHaveValue('');
+
+    await user.type(screen.getByPlaceholderText('tag.modal.titlePlaceholder'), 'Plain link');
+    await user.type(screen.getByPlaceholderText('tag.modal.urlPlaceholder'), 'https://example.com');
+    await user.click(screen.getByRole('button', { name: 'tag.modal.submit' }));
+
+    await waitFor(() => {
+      expect(tagService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Plain link', categoryId: undefined })
+      );
+    });
+  });
+
   it('prefills fields and updates an existing tag', async () => {
     const user = userEvent.setup();
     const onSuccess = vi.fn();

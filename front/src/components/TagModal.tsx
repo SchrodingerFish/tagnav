@@ -6,7 +6,7 @@ import { useEscapeKey } from '@/lib/hooks';
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface TagModalProps {
@@ -34,8 +34,15 @@ export function TagModal({
   const [loading, setLoading] = useState(false);
   const { t } = useTranslation();
 
+  const initializedRef = useRef(false);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      initializedRef.current = false;
+      return;
+    }
+    if (initializedRef.current) return;
+    initializedRef.current = true;
     if (tagToEdit) {
       setTitle(tagToEdit.title);
       setUrl(tagToEdit.url);
@@ -47,15 +54,9 @@ export function TagModal({
       setUrl('');
       setDescription('');
       setIcon('');
-      setCategoryId(defaultCategoryId ?? null);
+      setCategoryId(defaultCategoryId ?? categories[0]?.id ?? null);
     }
-  }, [isOpen, tagToEdit, defaultCategoryId]);
-
-  useEffect(() => {
-    if (isOpen && !tagToEdit && categoryId === null && categories.length > 0) {
-      setCategoryId(categories[0].id);
-    }
-  }, [isOpen, tagToEdit, categoryId, categories]);
+  }, [isOpen, tagToEdit, defaultCategoryId, categories]);
 
   useEscapeKey(isOpen, onClose);
 

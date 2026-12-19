@@ -21,7 +21,17 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
   const [loading, setLoading] = useState(false);
   const { t } = useTranslation();
 
-  useEscapeKey(isOpen, onClose);
+  const resetForm = () => {
+    setName('');
+    setSortOrder(0);
+  };
+
+  const handleClose = () => {
+    resetForm();
+    onClose();
+  };
+
+  useEscapeKey(isOpen, handleClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,9 +41,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
       await categoryService.create(payload);
       toast.success(t('common.createSuccess'));
       onSuccess();
-      onClose();
-      setName('');
-      setSortOrder(0);
+      handleClose();
     } catch (error) {
       console.error(error);
     } finally {
@@ -50,7 +58,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          onClick={onClose}
+          onClick={handleClose}
         >
           <motion.div
             className="bg-[var(--card-bg)] w-full max-w-md rounded-2xl shadow-2xl p-6 m-4 border border-[var(--border-color)]"
@@ -66,7 +74,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
             <div className="flex items-center justify-between mb-6">
               <h2 id="category-modal-title" className="text-xl font-semibold text-[var(--foreground)]">{t('category.modal.title')}</h2>
               <button
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label={t('common.close')}
                 className="p-2 hover:bg-[var(--secondary)] rounded-full text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
               >

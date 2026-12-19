@@ -19,6 +19,7 @@ spring:
       port: 6379
       database: 0
       timeout: 1s
+      connect-timeout: 1s
 
 # Optional: restrict browser origins allowed to call the API directly.
 # app:
@@ -31,6 +32,10 @@ mybatis:
     map-underscore-to-camel-case: true
 
 management:
+  health:
+    redis:
+      # Cache degrades gracefully, so Redis downtime should not mark the app unhealthy.
+      enabled: false
   endpoints:
     web:
       exposure:

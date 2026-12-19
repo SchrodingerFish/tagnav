@@ -16,7 +16,7 @@
     </sql>
 
     <select id="findAll" resultMap="CategoryResultMap">
-        SELECT <include refid="CategoryColumns"/> FROM categories ORDER BY sort_order ASC, created_at DESC
+        SELECT <include refid="CategoryColumns"/> FROM categories ORDER BY sort_order ASC, created_at DESC, id ASC
     </select>
 
     <select id="findById" resultMap="CategoryResultMap">
