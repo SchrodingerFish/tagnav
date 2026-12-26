@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -16,6 +17,8 @@ import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -29,6 +32,55 @@ class CacheServiceTest {
     private static final String VERSION = "tagnav:tags:version";
     private static final TypeReference<List<String>> TYPE = new TypeReference<>() {};
     private static final Duration TTL = Duration.ofMinutes(2);
+
+    @Mock private Supplier<List<String>> loader;
+
+    private List<String> load() {
+        when(redis.opsForValue()).thenReturn(values);
+        return new CacheService(redis, new ObjectMapper()).getOrLoad("list", new TypeReference<>() {}, TTL, loader);
+    }
+
+    @Test
+    void cachedEmptyListSkipsDatabase() {
+        when(values.get("list")).thenReturn("[]");
+        assertEquals(List.of(), load());
+        verifyNoInteractions(loader);
+    }
+
+    @Test
+    void readFailureLoadsOnceWithoutAttemptingAWrite() {
+        when(values.get("list")).thenThrow(new IllegalStateException("offline"));
+        when(loader.get()).thenReturn(List.of("tag"));
+        assertEquals(List.of("tag"), load());
+        verify(loader).get();
+        verify(values).get("list");
+        verifyNoMoreInteractions(values);
+    }
+
+    @Test
+    void invalidJsonIsReplacedWithFreshDataAndOriginalTtl() {
+        when(values.get("list")).thenReturn("invalid");
+        when(loader.get()).thenReturn(List.of());
+        assertEquals(List.of(), load());
+        verify(values).set("list", "[]", TTL);
+    }
+
+    @Test
+    void writeFailureStillReturnsLoadedData() {
+        when(loader.get()).thenReturn(List.of());
+        doThrow(new IllegalStateException("offline")).when(values).set("list", "[]", TTL);
+        assertEquals(List.of(), load());
+        verify(loader).get();
+    }
+
+    @Test
+    void databaseErrorsAreNotRetriedOrCached() {
+        when(loader.get()).thenThrow(new IllegalStateException("database"));
+        assertThrows(IllegalStateException.class, this::load);
+        verify(loader).get();
+        verify(values).get("list");
+        verifyNoMoreInteractions(values);
+    }
 
     @Test
     void deletesOnlyAfterCommit() {

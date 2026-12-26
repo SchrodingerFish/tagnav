@@ -1,6 +1,5 @@
 package com.tagnav.backend.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.entity.Category;
 import com.tagnav.backend.exception.BusinessException;
@@ -13,8 +12,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,8 +51,8 @@ class CategoryServiceTest {
     @Test
     void getAllCategoriesReturnsCachedCategories() {
         List<Category> cached = List.of(category(1L, "Default", true));
-        when(cacheService.<List<Category>>get(anyString(), any(TypeReference.class)))
-                .thenReturn(Optional.of(cached));
+        when(cacheService.<List<Category>>getOrLoad(eq(CacheService.CATEGORY_CACHE_PREFIX + "all"),
+                any(), eq(Duration.ofMinutes(30)), any())).thenReturn(cached);
 
         List<Category> result = categoryService.getAllCategories();
 
@@ -63,14 +63,14 @@ class CategoryServiceTest {
     @Test
     void getAllCategoriesFallsBackToDatabaseOnCacheMiss() {
         List<Category> fromDb = List.of(category(1L, "Default", true));
-        when(cacheService.<List<Category>>get(anyString(), any(TypeReference.class)))
-                .thenReturn(Optional.empty());
+        when(cacheService.<List<Category>>getOrLoad(anyString(), any(), eq(Duration.ofMinutes(30)), any()))
+                .thenAnswer(call -> call.<Supplier<List<Category>>>getArgument(3).get());
         when(categoryMapper.findAll()).thenReturn(fromDb);
 
         List<Category> result = categoryService.getAllCategories();
 
         assertEquals(fromDb, result);
-        verify(cacheService).put(anyString(), eq(fromDb), any());
+        verify(categoryMapper).findAll();
     }
 
     @Test

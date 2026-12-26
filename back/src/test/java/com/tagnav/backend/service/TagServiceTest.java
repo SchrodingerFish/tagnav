@@ -1,6 +1,5 @@
 package com.tagnav.backend.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.entity.Tag;
 import com.tagnav.backend.exception.BusinessException;
@@ -11,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -49,8 +50,8 @@ class TagServiceTest {
     @Test
     void getAllTagsReturnsCachedTags() {
         List<Tag> cached = List.of(tag(1L, "React"));
-        when(cacheService.<List<Tag>>loadTags(anyString(), any(TypeReference.class), any(), any()))
-                .thenReturn(cached);
+        when(cacheService.<List<Tag>>loadTags(eq("all"),
+                any(), eq(Duration.ofMinutes(10)), any())).thenReturn(cached);
 
         List<Tag> result = tagService.getAllTags();
 
@@ -59,9 +60,19 @@ class TagServiceTest {
     }
 
     @Test
+    void categoryCacheUsesTheSelectedCategory() {
+        when(cacheService.<List<Tag>>loadTags(eq("category:2"),
+                any(), eq(Duration.ofMinutes(10)), any()))
+                .thenAnswer(call -> call.<Supplier<List<Tag>>>getArgument(3).get());
+        List<Tag> expected = List.of(tag(1L, "React"));
+        when(tagMapper.findByCategoryId(2L)).thenReturn(expected);
+        assertEquals(expected, tagService.getTagsByCategory(2L));
+    }
+
+    @Test
     void searchTagsPassesKeywordAndCategoryToMapper() {
         List<Tag> expected = List.of(tag(1L, "React"));
-        when(cacheService.<List<Tag>>loadTags(anyString(), any(TypeReference.class), any(), any()))
+        when(cacheService.<List<Tag>>loadTags(anyString(), any(), eq(Duration.ofMinutes(2)), any()))
                 .thenAnswer(call -> call.<Supplier<List<Tag>>>getArgument(3).get());
         when(tagMapper.search("react", 2L)).thenReturn(expected);
 
@@ -73,7 +84,7 @@ class TagServiceTest {
 
     @Test
     void searchTagsEscapesLikeWildcards() {
-        when(cacheService.<List<Tag>>loadTags(anyString(), any(TypeReference.class), any(), any()))
+        when(cacheService.<List<Tag>>loadTags(anyString(), any(), eq(Duration.ofMinutes(2)), any()))
                 .thenAnswer(call -> call.<Supplier<List<Tag>>>getArgument(3).get());
         when(tagMapper.search("100\\%\\_off\\\\path", 1L)).thenReturn(List.of());
 

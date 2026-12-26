@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 @Service
@@ -30,13 +29,8 @@ public class CategoryService {
     }
 
     public List<Category> getAllCategories() {
-        Optional<List<Category>> cached = cacheService.get(ALL_CATEGORIES_KEY, CATEGORY_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
-        List<Category> categories = categoryMapper.findAll();
-        cacheService.put(ALL_CATEGORIES_KEY, categories, CATEGORIES_TTL);
-        return categories;
+        return cacheService.getOrLoad(ALL_CATEGORIES_KEY, CATEGORY_LIST_TYPE, CATEGORIES_TTL,
+                categoryMapper::findAll);
     }
 
     public Category getCategoryById(Long id) {

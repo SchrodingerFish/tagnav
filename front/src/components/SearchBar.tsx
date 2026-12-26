@@ -12,23 +12,31 @@ const searchUrls: Record<string, string> = {
 
 export function SearchBar({ onSearch }: { onSearch: (keyword: string) => void }) {
   const [searchEngine, setSearchEngine] = useState('tags');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [localQuery, setLocalQuery] = useState('');
+  const [webQuery, setWebQuery] = useState('');
+  const isLocal = searchEngine === 'tags';
+  const searchQuery = isLocal ? localQuery : webQuery;
   const inputRef = useRef<HTMLInputElement>(null);
   const { t } = useTranslation();
   const placeholder = t('search.placeholder.' + searchEngine);
 
   const handleSearch = () => {
     const query = searchQuery.trim();
-    if (!query || searchEngine === 'tags') {
+    if (isLocal) {
       onSearch(query);
       return;
     }
+    if (!query) return;
     const url = searchUrls[searchEngine];
     if (url) window.open(url + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
   };
 
   const handleQueryChange = (value: string) => {
-    setSearchQuery(value);
+    if (!isLocal) {
+      setWebQuery(value);
+      return;
+    }
+    setLocalQuery(value);
     if (!value.trim()) onSearch('');
   };
 

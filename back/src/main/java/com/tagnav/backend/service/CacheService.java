@@ -11,7 +11,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
-import java.util.Optional;
+
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -36,25 +36,31 @@ public class CacheService {
         this.objectMapper = objectMapper;
     }
 
-    public <T> Optional<T> get(String key, TypeReference<T> type) {
+    public <T> T getOrLoad(String key, TypeReference<T> type, Duration ttl, Supplier<T> loader) {
+        String json;
         try {
-            String json = redisTemplate.opsForValue().get(key);
-            if (json == null) {
-                return Optional.empty();
-            }
-            return Optional.ofNullable(objectMapper.readValue(json, type));
+            json = redisTemplate.opsForValue().get(key);
         } catch (Exception e) {
+            // Avoid a second connection timeout on the same request.
             log.warn("Redis read failed for key {}: {}", key, e.getMessage());
-            return Optional.empty();
+            return loader.get();
         }
-    }
+        if (json != null) {
+            try {
+                T cached = objectMapper.readValue(json, type);
+                if (cached != null) return cached;
+            } catch (JsonProcessingException e) {
+                log.warn("Replacing invalid cached data for key {}", key);
+            }
+        }
 
-    public void put(String key, Object value, Duration ttl) {
+        T value = loader.get();
         try {
             redisTemplate.opsForValue().set(key, objectMapper.writeValueAsString(value), ttl);
         } catch (Exception e) {
             log.warn("Redis write failed for key {}: {}", key, e.getMessage());
         }
+        return value;
     }
 
     private void afterCommit(Runnable action) {
@@ -82,7 +88,6 @@ public class CacheService {
 
     public <T> T loadTags(String suffix, TypeReference<T> type, Duration ttl, Supplier<T> loader) {
         String key;
-        String json;
         try {
             var values = redisTemplate.opsForValue();
             String version = values.get(TAG_VERSION);
@@ -93,23 +98,12 @@ public class CacheService {
                         ? fresh : values.get(TAG_VERSION);
             }
             key = version == null ? null : TAG_CACHE_PREFIX + version + ":" + suffix;
-            json = key == null ? null : values.get(key);
         } catch (Exception e) {
             log.warn("Redis tag read failed: {}", e.getMessage());
             return loader.get();
         }
-        if (json != null) {
-            try {
-                T cached = objectMapper.readValue(json, type);
-                if (cached != null) return cached;
-            } catch (JsonProcessingException e) {
-                log.warn("Replacing invalid tag cache entry {}", key);
-            }
-        }
         // Keep the original version even if a concurrent write committed during the load.
-        T result = loader.get();
-        if (key != null) put(key, result, ttl);
-        return result;
+        return key == null ? loader.get() : getOrLoad(key, type, ttl, loader);
     }
 
     public void invalidateTags() {
