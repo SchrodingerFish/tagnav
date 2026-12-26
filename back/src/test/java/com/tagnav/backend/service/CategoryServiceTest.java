@@ -101,7 +101,7 @@ class CategoryServiceTest {
         categoryService.deleteCategory(2L);
 
         verify(categoryMapper).delete(2L);
-        verify(cacheService).evictByPrefix(CacheService.CATEGORY_CACHE_PREFIX);
+        verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
         verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
     }
 
@@ -147,6 +147,6 @@ class CategoryServiceTest {
         verify(categoryMapper).insert(captor.capture());
         assertEquals("Reading", captor.getValue().getName());
         assertFalse(captor.getValue().getIsSystem());
-        verify(cacheService).evictByPrefix(CacheService.CATEGORY_CACHE_PREFIX);
+        verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
     }
 }

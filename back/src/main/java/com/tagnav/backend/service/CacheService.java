@@ -8,6 +8,8 @@ import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -24,6 +26,7 @@ public class CacheService {
     public static final String CATEGORY_CACHE_PREFIX = "tagnav:categories:";
     public static final String TAG_CACHE_PREFIX = "tagnav:tags:";
 
+    private static final int DELETE_BATCH_SIZE = 100;
     private static final Logger log = LoggerFactory.getLogger(CacheService.class);
 
     private final StringRedisTemplate redisTemplate;
@@ -55,12 +58,45 @@ public class CacheService {
         }
     }
 
+    private void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
+    }
+
+    public void evict(String key) {
+        afterCommit(() -> {
+            try {
+                redisTemplate.delete(key);
+            } catch (Exception e) {
+                log.warn("Redis delete failed for key {}: {}", key, e.getMessage());
+            }
+        });
+    }
+
     public void evictByPrefix(String prefix) {
+        afterCommit(() -> deleteByPrefix(prefix));
+    }
+
+    private void deleteByPrefix(String prefix) {
         // Use SCAN instead of KEYS to avoid blocking Redis on large keyspaces.
         try (Cursor<String> cursor = redisTemplate.scan(
-                ScanOptions.scanOptions().match(prefix + "*").count(100).build())) {
+                ScanOptions.scanOptions().match(prefix + "*").count(DELETE_BATCH_SIZE).build())) {
             Set<String> keys = new HashSet<>();
-            cursor.forEachRemaining(keys::add);
+            while (cursor.hasNext()) {
+                keys.add(cursor.next());
+                if (keys.size() == DELETE_BATCH_SIZE) {
+                    redisTemplate.delete(keys);
+                    keys = new HashSet<>();
+                }
+            }
             if (!keys.isEmpty()) {
                 redisTemplate.delete(keys);
             }

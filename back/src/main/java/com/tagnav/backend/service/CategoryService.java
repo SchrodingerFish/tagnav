@@ -89,6 +89,6 @@ public class CategoryService {
     }
 
     private void evictCategoryCaches() {
-        cacheService.evictByPrefix(CacheService.CATEGORY_CACHE_PREFIX);
+        cacheService.evict(ALL_CATEGORIES_KEY);
     }
 }
