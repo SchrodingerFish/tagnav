@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
@@ -26,6 +26,79 @@ const categories = [
 ];
 
 describe('TagModal', () => {
+  it('keeps the assigned category when options have not loaded yet', async () => {
+    const user = userEvent.setup();
+    const tag = { id: 9, title: 'Draft', url: 'https://example.com', categoryId: 2 };
+    vi.mocked(tagService.update).mockResolvedValueOnce(tag);
+    const props = { isOpen: true, onClose: vi.fn(), onSuccess: vi.fn(), tagToEdit: tag };
+    const { rerender } = render(<TagModal {...props} categories={[]} />);
+    expect(screen.getByRole('combobox')).toHaveValue('2');
+    rerender(<TagModal {...props} categories={categories} />);
+    expect(screen.getByRole('combobox')).toHaveValue('2');
+    await user.click(screen.getByRole('button', { name: 'tag.modal.submit' }));
+    expect(tagService.update).toHaveBeenCalledWith(9, expect.objectContaining({ categoryId: 2 }));
+  });
+
+  it('preserves a draft during a category refresh but resets it on reopening', async () => {
+    const user = userEvent.setup();
+    const props = { categories, onClose: vi.fn(), onSuccess: vi.fn() };
+    const { rerender } = render(<TagModal {...props} isOpen />);
+    const title = () => screen.getByLabelText('tag.modal.titleLabel');
+    await user.type(title(), 'Draft');
+    await user.selectOptions(screen.getByRole('combobox'), '2');
+    rerender(<TagModal {...props} isOpen categories={[...categories]} />);
+    expect(title()).toHaveValue('Draft');
+    expect(screen.getByRole('combobox')).toHaveValue('2');
+    rerender(<TagModal {...props} isOpen={false} />);
+    rerender(<TagModal {...props} isOpen />);
+    expect(title()).toHaveValue('');
+    expect(screen.getByRole('combobox')).toHaveValue('1');
+  });
+
+  it('switches from editing to a fresh draft even during the exit animation', () => {
+    const tag = { id: 9, title: 'Draft', url: 'https://example.com', categoryId: 2, description: 'Old' };
+    const props = { categories, onClose: vi.fn(), onSuccess: vi.fn() };
+    const { rerender } = render(<TagModal {...props} isOpen tagToEdit={tag} />);
+    rerender(<TagModal {...props} isOpen={false} />);
+    rerender(<TagModal {...props} isOpen />);
+    expect(screen.getByLabelText('tag.modal.titleLabel')).toHaveValue('');
+    expect(screen.getByLabelText('tag.modal.descLabel')).toHaveValue('');
+    expect(screen.getByRole('combobox')).toHaveValue('1');
+  });
+
+  it('blocks duplicate submissions and dismissal until the update finishes', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onSuccess = vi.fn();
+    const tag = { id: 1, title: 'Tools', url: 'https://example.org' };
+    let finish!: () => void;
+    vi.mocked(tagService.update).mockReturnValueOnce(new Promise((resolve) => {
+      finish = () => resolve(tag);
+    }));
+    render(
+      <TagModal isOpen onClose={onClose} onSuccess={onSuccess} categories={categories} tagToEdit={tag} />
+    );
+    const dialog = screen.getByRole('dialog', { name: 'tag.edit' });
+    const submit = screen.getByRole('button', { name: 'tag.modal.submit' });
+    await user.click(submit);
+    expect(dialog).toHaveAttribute('aria-busy', 'true');
+    expect(dialog).toHaveFocus();
+    for (const field of ['title', 'url', 'category', 'icon', 'desc']) {
+      expect(screen.getByLabelText('tag.modal.' + field + 'Label')).toBeDisabled();
+    }
+    fireEvent.submit(submit.closest('form')!);
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'common.close' }));
+    await user.click(dialog.parentElement!);
+    expect(tagService.update).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    finish();
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('creates a tag with trimmed fields and default category', async () => {
     const user = userEvent.setup();
     const onSuccess = vi.fn();

@@ -47,12 +47,14 @@ describe('CategoryModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the dialog open when creation fails', async () => {
+  it('restores the draft and lets the user retry when creation fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const user = userEvent.setup();
     const onSuccess = vi.fn();
     const onClose = vi.fn();
-    vi.mocked(categoryService.create).mockRejectedValue(new Error('Category already exists'));
+    vi.mocked(categoryService.create)
+      .mockRejectedValueOnce(new Error('Category already exists'))
+      .mockResolvedValueOnce({ id: 4, name: 'Tools 2', sortOrder: 0 });
 
     render(<CategoryModal isOpen onClose={onClose} onSuccess={onSuccess} />);
 
@@ -65,5 +67,23 @@ describe('CategoryModal', () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+    const name = screen.getByLabelText('category.modal.nameLabel');
+    expect(name).toHaveFocus();
+    expect(name).toHaveValue('Tools');
+    expect(screen.getByLabelText('category.modal.sortLabel')).toBeEnabled();
+    await user.type(name, ' 2');
+    await user.click(screen.getByRole('button', { name: 'category.modal.submit' }));
+    expect(categoryService.create).toHaveBeenLastCalledWith({ name: 'Tools 2', sortOrder: 0 });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows Escape to discard an unsaved draft', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<CategoryModal isOpen onClose={onClose} onSuccess={vi.fn()} />);
+    await user.type(screen.getByLabelText('category.modal.nameLabel'), 'Draft{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(categoryService.create).not.toHaveBeenCalled();
   });
 });
