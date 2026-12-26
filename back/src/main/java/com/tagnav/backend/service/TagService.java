@@ -2,6 +2,7 @@ package com.tagnav.backend.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.tagnav.backend.common.ErrorCode;
+import com.tagnav.backend.dto.TagPage;
 import com.tagnav.backend.entity.Tag;
 import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.mapper.TagMapper;
@@ -11,6 +12,8 @@ import org.springframework.util.DigestUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 
@@ -22,6 +25,8 @@ public class TagService {
     private static final String SEARCH_TAGS_KEY = "search:";
     private static final Duration TAGS_TTL = Duration.ofMinutes(10);
     private static final Duration SEARCH_TTL = Duration.ofMinutes(2);
+    private static final int PAGE_SIZE = 24;
+    private static final TypeReference<TagPage> PAGE_TYPE = new TypeReference<>() {};
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final TypeReference<List<Tag>> TAG_LIST_TYPE = new TypeReference<>() {};
 
@@ -45,22 +50,61 @@ public class TagService {
     }
 
     public List<Tag> searchTags(String keyword, Long categoryId) {
-        String normalizedKeyword = keyword.trim();
-        if (normalizedKeyword.length() > MAX_KEYWORD_LENGTH) {
+        String normalized = normalizeKeyword(keyword);
+        return cacheService.loadTags(SEARCH_TAGS_KEY + filterKey(categoryId, normalized), TAG_LIST_TYPE, SEARCH_TTL,
+                () -> tagMapper.search(escapeKeyword(normalized), categoryId));
+    }
+
+    public TagPage getPage(Long categoryId, String keyword, String cursor) {
+        String normalized = keyword == null || keyword.isBlank() ? null : normalizeKeyword(keyword);
+        String escaped = normalized == null ? null : escapeKeyword(normalized);
+        if (cursor == null) {
+            return cacheService.loadTags("page:" + filterKey(categoryId, normalized), PAGE_TYPE,
+                    normalized == null ? TAGS_TTL : SEARCH_TTL,
+                    () -> readPage(categoryId, escaped, null, null));
+        }
+        int separator = cursor.indexOf('|');
+        if (separator > 0 && cursor.length() <= 64) {
+            try {
+                LocalDateTime time = LocalDateTime.parse(cursor.substring(0, separator));
+                long id = Long.parseLong(cursor.substring(separator + 1));
+                if (id > 0 && time.getYear() >= 1 && time.getYear() <= 9999) {
+                    return readPage(categoryId, escaped, time, id);
+                }
+            } catch (DateTimeParseException | NumberFormatException ignored) {
+                // All malformed cursors use the same client error below.
+            }
+        }
+        throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Invalid page cursor");
+    }
+
+    private TagPage readPage(Long categoryId, String keyword, LocalDateTime time, Long id) {
+        List<Tag> rows = tagMapper.findPage(categoryId, keyword, time, id, PAGE_SIZE + 1);
+        if (rows.size() <= PAGE_SIZE) return new TagPage(rows, null);
+        Tag last = rows.get(PAGE_SIZE - 1);
+        return new TagPage(rows.subList(0, PAGE_SIZE), last.getCreatedAt() + "|" + last.getId());
+    }
+
+    private String filterKey(Long categoryId, String keyword) {
+        String scope = categoryId == null ? "all" : categoryId.toString();
+        if (keyword == null) return scope;
+        return scope + ":" + DigestUtils.md5DigestAsHex(keyword.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String normalizeKeyword(String keyword) {
+        String normalized = keyword.trim();
+        if (normalized.length() > MAX_KEYWORD_LENGTH) {
             throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(),
                     "Keyword must be at most " + MAX_KEYWORD_LENGTH + " characters");
         }
-        String lowerCaseKeyword = normalizedKeyword.toLowerCase(Locale.ROOT);
-        String keywordHash = DigestUtils.md5DigestAsHex(
-                lowerCaseKeyword.getBytes(StandardCharsets.UTF_8));
-        String normalizedCategory = categoryId == null ? "all" : categoryId.toString();
-        String key = SEARCH_TAGS_KEY + normalizedCategory + ":" + keywordHash;
-        String escapedKeyword = normalizedKeyword
+        return normalized;
+    }
+
+    private String escapeKeyword(String keyword) {
+        return keyword
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
-        return cacheService.loadTags(key, TAG_LIST_TYPE, SEARCH_TTL,
-                () -> tagMapper.search(escapedKeyword, categoryId));
     }
 
     public Tag getTagById(Long id) {

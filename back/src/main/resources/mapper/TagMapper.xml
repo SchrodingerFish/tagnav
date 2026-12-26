@@ -25,14 +25,32 @@
         SELECT <include refid="TagColumns"/> FROM tags WHERE category_id = #{categoryId} ORDER BY created_at DESC, id DESC
     </select>
 
-    <select id="search" resultMap="TagResultMap">
-        SELECT <include refid="TagColumns"/> FROM tags
-        WHERE (title ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
-           OR description ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\')
+    <sql id="Filters">
+        <if test="keyword != null">
+            AND (title ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
+              OR description ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\')
+        </if>
         <if test="categoryId != null">
             AND category_id = #{categoryId}
         </if>
+    </sql>
+
+    <select id="search" resultMap="TagResultMap">
+        SELECT <include refid="TagColumns"/> FROM tags
+        <where><include refid="Filters"/></where>
         ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="findPage" resultMap="TagResultMap">
+        SELECT <include refid="TagColumns"/> FROM tags
+        <where>
+            <include refid="Filters"/>
+            <if test="beforeTime != null">
+                AND (created_at, id) &lt; (#{beforeTime}, #{beforeId})
+            </if>
+        </where>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
     </select>
 
     <select id="findById" resultMap="TagResultMap">

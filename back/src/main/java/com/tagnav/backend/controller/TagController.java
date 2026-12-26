@@ -1,6 +1,7 @@
 package com.tagnav.backend.controller;
 
 import com.tagnav.backend.common.Result;
+import com.tagnav.backend.dto.TagPage;
 import com.tagnav.backend.entity.Tag;
 import com.tagnav.backend.service.TagService;
 import jakarta.validation.Valid;
@@ -28,6 +29,12 @@ public class TagController {
             return Result.success(tagService.getTagsByCategory(categoryId));
         }
         return Result.success(tagService.getAllTags());
+    }
+
+    @GetMapping("/page")
+    public Result<TagPage> getPage(@RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String keyword, @RequestParam(required = false) String cursor) {
+        return Result.success(tagService.getPage(categoryId, keyword, cursor));
     }
 
     @GetMapping("/{id}")
