@@ -54,6 +54,25 @@ describe('api services', () => {
     expect(config.headers.Authorization).toBe('Bearer secret-token');
   });
 
+  it.each(['success', 'business 401', 'HTTP 401'])('ignores an old session response (%s)', async (kind) => {
+    saveAuthToken('old');
+    api.defaults.adapter = async (config) => {
+      saveAuthToken('new');
+      const response = {
+        data: { code: kind === 'success' ? 200 : 401, data: [] },
+        status: kind === 'HTTP 401' ? 401 : 200,
+        statusText: kind,
+        headers: {},
+        config,
+      };
+      if (kind === 'HTTP 401') throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, response);
+      return response;
+    };
+    await expect(tagService.getAll()).rejects.toMatchObject({ code: 'ERR_CANCELED' });
+    expect(getAuthToken()).toBe('new');
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('clears the token and requests auth without a toast on 401', async () => {
     saveAuthToken('stale-token');
     const listener = vi.fn();

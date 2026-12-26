@@ -18,10 +18,7 @@ vi.mock('@/lib/api', () => ({
 
 const alice = { id: 1, username: 'alice', email: 'alice@example.com', role: 'USER' as const };
 
-function createWrapper() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function createWrapper(queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -65,6 +62,44 @@ describe('AuthProvider', () => {
     });
     expect(result.current.loading).toBe(false);
     expect(authService.me).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the old session restore and clears dashboard queries on a cross-tab account change', async () => {
+    saveAuthToken('old');
+    const client = new QueryClient();
+    client.setQueryData(['tags', 1, 'react'], []);
+    client.setQueryData(['categories'], []);
+    vi.mocked(authService.me).mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce(alice);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper(client) });
+    const signal = vi.mocked(authService.me).mock.calls[0][0];
+    expect(signal?.aborted).toBe(false);
+
+    act(() => {
+      localStorage.setItem('tagnav_session_token', 'new');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'tagnav_session_token' }));
+    });
+    expect(signal?.aborted).toBe(true);
+    expect(client.getQueryData(['tags', 1, 'react'])).toBeUndefined();
+    expect(client.getQueryData(['categories'])).toBeUndefined();
+    await waitFor(() => expect(result.current.user).toEqual(alice));
+    expect(authService.me).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a new session when a previous logout finishes late', async () => {
+    saveAuthToken('first');
+    const bob = { ...alice, id: 2, username: 'bob' };
+    vi.mocked(authService.me).mockResolvedValueOnce(alice).mockResolvedValueOnce(bob);
+    let finish!: () => void;
+    vi.mocked(authService.logout).mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.user).toEqual(alice));
+    const logout = result.current.logout();
+    act(() => saveAuthToken('second'));
+    expect(result.current.user).toBeNull();
+    await waitFor(() => expect(result.current.user).toEqual(bob));
+    await act(async () => { finish(); await logout; });
+    expect(getAuthToken()).toBe('second');
+    expect(result.current.user).toEqual(bob);
   });
 
   it('updates the cached user after profile changes', async () => {

@@ -1,4 +1,4 @@
-import axios, { type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import toast from 'react-hot-toast';
 import { clearAuthToken, getAuthToken, requestAuth } from './auth';
 
@@ -19,6 +19,16 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+// Discard late responses before they can update the UI or log out a newer session.
+function checkSession(config?: InternalAxiosRequestConfig) {
+  if (!config) return;
+  const token = getAuthToken();
+  const expected = token ? `Bearer ${token}` : undefined;
+  if (config.headers.get('Authorization') !== expected) {
+    throw new axios.CanceledError('Session changed');
+  }
+}
 
 function handleUnauthorized() {
   clearAuthToken();
@@ -97,6 +107,7 @@ export type CategoryPayload = Pick<Category, 'name' | 'sortOrder'>;
 
 api.interceptors.response.use(
   (response) => {
+    checkSession(response.config);
     const res = response.data as ApiResponse<unknown>;
     if (res && typeof res === 'object' && 'code' in res) {
       if (res.code === 200) {
@@ -114,6 +125,7 @@ api.interceptors.response.use(
   },
   (error) => {
     if (axios.isCancel(error)) return Promise.reject(error);
+    checkSession(error.config);
     const data = error.response?.data as Partial<ApiResponse<unknown>> | undefined;
     if (
       (error.response?.status === 401 || data?.code === 401) &&
@@ -140,7 +152,7 @@ const request = {
 export const authService = {
   register: (payload: RegisterPayload) => request.post<AuthResponse>('/auth/register', payload),
   login: (payload: LoginPayload) => request.post<AuthResponse>('/auth/login', payload),
-  me: () => request.get<User>('/auth/me'),
+  me: (signal?: AbortSignal) => request.get<User>('/auth/me', { signal }),
   logout: () => request.post<void>('/auth/logout'),
   updateProfile: (payload: UpdateProfilePayload) => request.put<User>('/auth/profile', payload),
 };

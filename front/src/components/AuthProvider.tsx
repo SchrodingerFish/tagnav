@@ -22,6 +22,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const meKey = ['auth', 'me'] as const;
 
 export function AuthProvider({
   children,
@@ -35,12 +36,22 @@ export function AuthProvider({
     () => (initialHasToken ? '__session__' : ''),
     [initialHasToken]
   );
-  const token = useSyncExternalStore(subscribeAuthToken, getAuthToken, getServerToken);
+  const clearLists = useCallback(() => {
+    queryClient.removeQueries({ queryKey: ['tags'] });
+    queryClient.removeQueries({ queryKey: ['categories'] });
+  }, [queryClient]);
+  const subscribe = useCallback((notify: () => void) => subscribeAuthToken(() => {
+    // Clear the previous session before React reads the new token, including storage events.
+    queryClient.removeQueries({ queryKey: meKey });
+    clearLists();
+    notify();
+  }), [queryClient, clearLists]);
+  const token = useSyncExternalStore(subscribe, getAuthToken, getServerToken);
   const hasToken = Boolean(token);
 
   const meQuery = useQuery({
-    queryKey: ['auth', 'me'],
-    queryFn: () => authService.me(),
+    queryKey: meKey,
+    queryFn: ({ signal }) => authService.me(signal),
     enabled: hasToken,
     retry: false,
     staleTime: 60_000,
@@ -49,17 +60,19 @@ export function AuthProvider({
 
   useEffect(() => {
     const handleUnauthorized = () => {
-      queryClient.setQueryData(['auth', 'me'], null);
+      void queryClient.cancelQueries({ queryKey: meKey });
+      queryClient.setQueryData(meKey, null);
+      clearLists();
     };
     window.addEventListener(AUTH_EVENTS.required, handleUnauthorized);
     return () => window.removeEventListener(AUTH_EVENTS.required, handleUnauthorized);
-  }, [queryClient]);
+  }, [queryClient, clearLists]);
 
   const login = useCallback(
     async (payload: LoginPayload) => {
       const response = await authService.login(payload);
       saveAuthToken(response.token);
-      queryClient.setQueryData(['auth', 'me'], response.user);
+      queryClient.setQueryData(meKey, response.user);
     },
     [queryClient]
   );
@@ -68,7 +81,7 @@ export function AuthProvider({
     async (payload: RegisterPayload) => {
       const response = await authService.register(payload);
       saveAuthToken(response.token);
-      queryClient.setQueryData(['auth', 'me'], response.user);
+      queryClient.setQueryData(meKey, response.user);
     },
     [queryClient]
   );
@@ -79,24 +92,23 @@ export function AuthProvider({
     } catch {
       // Clear local session even if the server request fails.
     } finally {
-      clearAuthToken();
-      queryClient.setQueryData(['auth', 'me'], null);
-      queryClient.removeQueries({ queryKey: ['tags'] });
-      queryClient.removeQueries({ queryKey: ['categories'] });
+      if (getAuthToken() === token) clearAuthToken();
     }
-  }, [queryClient]);
+  }, [token]);
 
   const updateProfile = useCallback(
     async (payload: UpdateProfilePayload) => {
       const updated = await authService.updateProfile(payload);
-      queryClient.setQueryData(['auth', 'me'], updated);
+      if (getAuthToken() !== token) return;
+      await queryClient.cancelQueries({ queryKey: meKey });
+      if (getAuthToken() === token) queryClient.setQueryData(meKey, updated);
     },
-    [queryClient]
+    [queryClient, token]
   );
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user: meQuery.data ?? null,
+      user: hasToken ? meQuery.data ?? null : null,
       loading: hasToken && meQuery.isPending,
       login,
       register,

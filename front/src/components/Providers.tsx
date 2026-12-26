@@ -2,14 +2,25 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import '../lib/i18n';
 import i18n from '../lib/i18n';
-import { AuthProvider } from './AuthProvider';
+import { AuthProvider, useAuth } from './AuthProvider';
 import { GlobalModal } from './GlobalModal';
 import { ProfileModal } from './ProfileModal';
 import { UserManagementModal } from './UserManagementModal';
+
+function SessionDialogs() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <Fragment key={user.id}>
+      <GlobalModal />
+      <ProfileModal />
+      <UserManagementModal />
+    </Fragment>
+  );
+}
 
 export function Providers({
   children,
@@ -48,9 +59,7 @@ export function Providers({
               },
             }}
           />
-          <GlobalModal />
-          <ProfileModal />
-          <UserManagementModal />
+          <SessionDialogs />
         </AuthProvider>
       </I18nextProvider>
     </QueryClientProvider>
