@@ -11,7 +11,7 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 ## ✨ 主要特性
 
 - **用户与权限**：支持用户注册、登录、退出、个人资料修改（用户名、邮箱、手机号、密码），分为 `ADMIN` / `USER` 角色，首个注册用户自动成为管理员，管理员可管理所有用户角色。
-- **书签管理**：轻松创建、编辑和删除书签（Tag）。
+- **书签管理**：按创建时间倒序展示，首屏最多 24 条，点击“加载更多”继续浏览。支持创建、编辑和删除书签。
 - **分类组织**：支持自定义分类，对书签进行分组管理。
 - **多引擎搜索**：内置聚合搜索功能，支持本地标签搜索以及 Google、Baidu、DuckDuckGo 等外部搜索引擎。
 - **国际化支持**：支持中文、英文、日文、韩文多种语言切换。
@@ -44,7 +44,7 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 ### 前置要求
 
-- Node.js 20.9+
+- Node.js 24（与 CI 和 Docker 一致）
 - Java JDK 17+
 - PostgreSQL 数据库
 
@@ -60,6 +60,10 @@ FROM categories GROUP BY LOWER(name) HAVING COUNT(*) > 1;
 ```
 
 如有结果，请按 ID 确认并重命名重复分类，再启动新版后端。V5 会为 `LOWER(name)` 建立唯一索引，遇到重名会停止迁移，不会自动合并或删除分类。
+
+V6 为书签列表和分类列表分别增加复合索引。大表迁移期间创建索引会阻塞写入，建议安排低峰时段。参见 [10 万条书签的执行计划对比](back/scripts/README.md)。
+
+首页使用 `GET /api/tags/page`，支持可选参数 `categoryId`、`keyword` 和 `cursor`。响应中的 `data.items` 最多包含 24 条书签。续页时保持筛选条件不变，将 `data.nextCursor` 作为参数传回，值为 `null` 时结束。旧版全量接口仍可使用。Redis 只缓存分页查询的第一页，写事务提交后更换书签缓存版本，旧键按原 TTL 过期。
 
 缓存使用 Redis（可选）：后端默认连接 `localhost:6379`，若本地未启动 Redis，缓存查询会自动降级为直接查询数据库。
 
@@ -97,11 +101,27 @@ cd back
 mvn test
 
 # 前端单元测试（Vitest + Testing Library）
-cd front
+cd ../front
 npm test
 ```
 
-CI 会在每次 push / PR 时自动运行后端测试、前端 lint、类型检查、单元测试与生产构建。
+CI 在合并请求和主分支推送时运行后端测试及打包、前端 lint、类型检查、单元测试、生产构建和 Chromium 端到端测试。
+
+### 本地端到端测试
+
+从仓库根目录执行以下 Bash 命令。请使用一次性 PostgreSQL 测试库，设置环境变量 TAGNAV_TEST_DB_PASSWORD 为测试库 postgres 用户的密码。Playwright 会启动真实后端和 standalone 前端，分别使用本机端口 18088 和 3108。每次运行都会创建独立的 tagnav_e2e_ 时间戳 schema 并保留测试数据，测试后可销毁临时库。测试期间 Redis 不可用，后端会直接查询数据库。
+
+~~~bash
+export TAGNAV_TEST_JDBC_URL=jdbc:postgresql://127.0.0.1:5432/tagnav_test
+(cd back && mvn -B clean package)
+cd front
+npm ci
+npx playwright install --only-shell chromium
+BACKEND_URL=http://127.0.0.1:18088 npm run build
+npm run test:e2e
+~~~
+
+测试构建固定了本地 API 转发地址。部署前请按目标环境重新构建。
 
 ## 📂 项目结构
 
