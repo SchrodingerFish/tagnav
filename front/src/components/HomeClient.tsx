@@ -15,8 +15,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface InitialData {
-  categories: Category[];
-  tags: Tag[];
+  categories?: Category[];
+  tags?: Tag[];
 }
 
 export function HomeClient({ initialData }: { initialData: InitialData | null }) {
