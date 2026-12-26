@@ -102,7 +102,7 @@ class CategoryServiceTest {
 
         verify(categoryMapper).delete(2L);
         verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
-        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+        verify(cacheService).invalidateTags();
     }
 
     @Test

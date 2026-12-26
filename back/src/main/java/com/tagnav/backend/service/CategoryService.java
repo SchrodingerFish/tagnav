@@ -87,7 +87,7 @@ public class CategoryService {
         }
         evictCategoryCaches();
         // Deleting a category sets tags.category_id to NULL, so cached tag lists are stale as well.
-        cacheService.evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+        cacheService.invalidateTags();
     }
 
     private void evictCategoryCaches() {

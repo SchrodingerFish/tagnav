@@ -12,13 +12,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -50,8 +49,8 @@ class TagServiceTest {
     @Test
     void getAllTagsReturnsCachedTags() {
         List<Tag> cached = List.of(tag(1L, "React"));
-        when(cacheService.<List<Tag>>get(anyString(), any(TypeReference.class)))
-                .thenReturn(Optional.of(cached));
+        when(cacheService.<List<Tag>>loadTags(anyString(), any(TypeReference.class), any(), any()))
+                .thenReturn(cached);
 
         List<Tag> result = tagService.getAllTags();
 
@@ -62,21 +61,20 @@ class TagServiceTest {
     @Test
     void searchTagsPassesKeywordAndCategoryToMapper() {
         List<Tag> expected = List.of(tag(1L, "React"));
-        when(cacheService.<List<Tag>>get(anyString(), any(TypeReference.class)))
-                .thenReturn(Optional.empty());
+        when(cacheService.<List<Tag>>loadTags(anyString(), any(TypeReference.class), any(), any()))
+                .thenAnswer(call -> call.<Supplier<List<Tag>>>getArgument(3).get());
         when(tagMapper.search("react", 2L)).thenReturn(expected);
 
         List<Tag> result = tagService.searchTags("  react  ", 2L);
 
         assertEquals(expected, result);
         verify(tagMapper).search("react", 2L);
-        verify(cacheService).put(anyString(), eq(expected), any());
     }
 
     @Test
     void searchTagsEscapesLikeWildcards() {
-        when(cacheService.<List<Tag>>get(anyString(), any(TypeReference.class)))
-                .thenReturn(Optional.empty());
+        when(cacheService.<List<Tag>>loadTags(anyString(), any(TypeReference.class), any(), any()))
+                .thenAnswer(call -> call.<Supplier<List<Tag>>>getArgument(3).get());
         when(tagMapper.search("100\\%\\_off\\\\path", 1L)).thenReturn(List.of());
 
         tagService.searchTags("100%_off\\path", 1L);
@@ -119,7 +117,7 @@ class TagServiceTest {
         assertEquals(saved, tagService.createTag(input));
 
         verify(tagMapper, never()).findById(any());
-        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+        verify(cacheService).invalidateTags();
     }
 
     @Test
@@ -143,7 +141,7 @@ class TagServiceTest {
         assertEquals(saved, tagService.updateTag(42L, input));
         assertEquals(42L, input.getId());
         verify(tagMapper, never()).findById(any());
-        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+        verify(cacheService).invalidateTags();
     }
 
     @Test
@@ -160,7 +158,7 @@ class TagServiceTest {
         when(tagMapper.delete(42L)).thenReturn(1);
         tagService.deleteTag(42L);
         verify(tagMapper, never()).findById(any());
-        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+        verify(cacheService).invalidateTags();
     }
 
     @Test

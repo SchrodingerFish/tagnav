@@ -13,14 +13,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 @Service
 public class TagService {
 
-    private static final String ALL_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "all";
-    private static final String CATEGORY_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "category:";
-    private static final String SEARCH_TAGS_KEY = CacheService.TAG_CACHE_PREFIX + "search:";
+    private static final String ALL_TAGS_KEY = "all";
+    private static final String CATEGORY_TAGS_KEY = "category:";
+    private static final String SEARCH_TAGS_KEY = "search:";
     private static final Duration TAGS_TTL = Duration.ofMinutes(10);
     private static final Duration SEARCH_TTL = Duration.ofMinutes(2);
     private static final int MAX_KEYWORD_LENGTH = 100;
@@ -37,24 +36,12 @@ public class TagService {
     }
 
     public List<Tag> getAllTags() {
-        Optional<List<Tag>> cached = cacheService.get(ALL_TAGS_KEY, TAG_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
-        List<Tag> tags = tagMapper.findAll();
-        cacheService.put(ALL_TAGS_KEY, tags, TAGS_TTL);
-        return tags;
+        return cacheService.loadTags(ALL_TAGS_KEY, TAG_LIST_TYPE, TAGS_TTL, tagMapper::findAll);
     }
 
     public List<Tag> getTagsByCategory(Long categoryId) {
         String key = CATEGORY_TAGS_KEY + categoryId;
-        Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
-        List<Tag> tags = tagMapper.findByCategoryId(categoryId);
-        cacheService.put(key, tags, TAGS_TTL);
-        return tags;
+        return cacheService.loadTags(key, TAG_LIST_TYPE, TAGS_TTL, () -> tagMapper.findByCategoryId(categoryId));
     }
 
     public List<Tag> searchTags(String keyword, Long categoryId) {
@@ -68,17 +55,12 @@ public class TagService {
                 lowerCaseKeyword.getBytes(StandardCharsets.UTF_8));
         String normalizedCategory = categoryId == null ? "all" : categoryId.toString();
         String key = SEARCH_TAGS_KEY + normalizedCategory + ":" + keywordHash;
-        Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
         String escapedKeyword = normalizedKeyword
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
-        List<Tag> tags = tagMapper.search(escapedKeyword, categoryId);
-        cacheService.put(key, tags, SEARCH_TTL);
-        return tags;
+        return cacheService.loadTags(key, TAG_LIST_TYPE, SEARCH_TTL,
+                () -> tagMapper.search(escapedKeyword, categoryId));
     }
 
     public Tag getTagById(Long id) {
@@ -94,7 +76,7 @@ public class TagService {
         normalize(tag);
         validateCategory(tag.getCategoryId());
         Tag created = tagMapper.insert(tag);
-        evictTagCaches();
+        cacheService.invalidateTags();
         return created;
     }
 
@@ -107,7 +89,7 @@ public class TagService {
         if (updated == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Tag not found");
         }
-        evictTagCaches();
+        cacheService.invalidateTags();
         return updated;
     }
 
@@ -116,7 +98,7 @@ public class TagService {
         if (tagMapper.delete(id) == 0) {
             throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Tag not found");
         }
-        evictTagCaches();
+        cacheService.invalidateTags();
     }
 
     private void validateCategory(Long categoryId) {
@@ -128,9 +110,5 @@ public class TagService {
     private void normalize(Tag tag) {
         tag.setTitle(tag.getTitle().trim());
         tag.setUrl(tag.getUrl().trim());
-    }
-
-    private void evictTagCaches() {
-        cacheService.evictByPrefix(CacheService.TAG_CACHE_PREFIX);
     }
 }
