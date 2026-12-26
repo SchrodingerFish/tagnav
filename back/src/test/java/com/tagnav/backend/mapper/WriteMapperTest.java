@@ -39,6 +39,37 @@ class WriteMapperTest {
     }
 
     @Test
+    void cursorContinuesThroughEqualTimestampsWithBothFilters() throws Exception {
+        try (var session = openSession("mapper/TagMapper.xml")) {
+            try (var statement = session.getConnection().createStatement();
+                 var schema = Resources.getResourceAsStream("db/migration/V1__init_schema.sql");
+                 var indexes = Resources.getResourceAsStream("db/migration/V6__tag_page_indexes.sql")) {
+                statement.execute("CREATE SCHEMA tagnav_page_test");
+                statement.execute("SET LOCAL search_path TO tagnav_page_test");
+                statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
+                statement.execute(new String(indexes.readAllBytes(), StandardCharsets.UTF_8));
+                statement.execute("""
+                        INSERT INTO tags (title, url, category_id, description)
+                        SELECT 'Item ' || i, 'https://example.org', CASE WHEN i <= 26 THEN 1 END,
+                               CASE WHEN i = 26 THEN '1000' ELSE '100%' END
+                        FROM generate_series(1, 27) i
+                        """);
+                var mapper = session.getMapper(TagMapper.class);
+                var first = mapper.findPage(1L, "100\\%", null, null, 25);
+                assertEquals(25, first.size());
+                assertEquals(25L, first.get(0).getId());
+                Tag last = first.get(23);
+                var rest = mapper.findPage(1L, "100\\%", last.getCreatedAt(), last.getId(), 25);
+                assertEquals(1, rest.size());
+                assertEquals(1L, rest.get(0).getId());
+                assertEquals(27L, mapper.findPage(null, null, null, null, 25).get(0).getId());
+            } finally {
+                session.rollback(true);
+            }
+        }
+    }
+
+    @Test
     void userWritesReturnPublicFieldsAndOnlyChangePasswordsOnRequest() throws Exception {
         try (var session = openSession("mapper/UserMapper.xml")) {
             try (var statement = session.getConnection().createStatement();

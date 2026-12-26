@@ -1,6 +1,7 @@
 package com.tagnav.backend.service;
 
 import com.tagnav.backend.common.ErrorCode;
+import com.tagnav.backend.dto.TagPage;
 import com.tagnav.backend.entity.Tag;
 import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.mapper.TagMapper;
@@ -11,8 +12,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -45,6 +48,42 @@ class TagServiceTest {
         tag.setTitle(title);
         tag.setUrl("https://example.com");
         return tag;
+    }
+
+    @Test
+    void firstPageCachesOnlyVisibleRowsAndUsesTheLastVisibleIdForTies() {
+        var time = LocalDateTime.parse("2026-01-01T12:34:56.123456");
+        var rows = LongStream.rangeClosed(1, 25).mapToObj(i -> {
+            Tag row = tag(26 - i, "React");
+            row.setCreatedAt(time);
+            return row;
+        }).toList();
+        when(cacheService.<TagPage>loadTags(eq("page:all"), any(), eq(Duration.ofMinutes(10)), any()))
+                .thenAnswer(call -> call.<Supplier<TagPage>>getArgument(3).get());
+        when(tagMapper.findPage(null, null, null, null, 25)).thenReturn(rows);
+        TagPage first = tagService.getPage(null, " ", null);
+        assertEquals(rows.subList(0, 24), first.items());
+        assertEquals(time + "|2", first.nextCursor());
+        when(tagMapper.findPage(null, null, time, 2L, 25)).thenReturn(rows.subList(24, 25));
+        assertEquals(new TagPage(rows.subList(24, 25), null), tagService.getPage(null, null, first.nextCursor()));
+    }
+
+    @Test
+    void filteredContinuationSkipsRedisAndPreservesLiteralWildcards() {
+        var time = LocalDateTime.parse("2026-01-01T12:34");
+        assertEquals(new TagPage(List.of(), null), tagService.getPage(7L, " 100% ", time + "|42"));
+        verify(tagMapper).findPage(7L, "100\\%", time, 42L, 25);
+        verifyNoInteractions(cacheService);
+    }
+
+    @Test
+    void invalidPageParametersNeverReachStorage() {
+        for (String cursor : List.of("", "bad|42", "2026-01-01T00:00|0", "2026-01-01T00:00|x", "x".repeat(65))) {
+            var error = assertThrows(BusinessException.class, () -> tagService.getPage(null, null, cursor));
+            assertEquals(ErrorCode.PARAM_ERROR.getCode(), error.getCode());
+        }
+        assertThrows(BusinessException.class, () -> tagService.getPage(null, "x".repeat(101), null));
+        verifyNoInteractions(cacheService, tagMapper);
     }
 
     @Test
