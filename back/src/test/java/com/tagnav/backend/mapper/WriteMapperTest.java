@@ -4,6 +4,7 @@ import com.tagnav.backend.entity.Category;
 import com.tagnav.backend.entity.Tag;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
+import org.apache.ibatis.exceptions.PersistenceException;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -13,10 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @EnabledIfEnvironmentVariable(named = "TAGNAV_TEST_JDBC_URL", matches = ".+")
 class WriteMapperTest {
@@ -34,10 +37,12 @@ class WriteMapperTest {
         // DDL and fixtures live only in this transaction, isolated from existing tables.
         try (var session = new SqlSessionFactoryBuilder().build(config).openSession(false)) {
             try (var statement = session.getConnection().createStatement();
-                 var schema = Resources.getResourceAsStream("db/migration/V1__init_schema.sql")) {
+                 var schema = Resources.getResourceAsStream("db/migration/V1__init_schema.sql");
+                 var uniqueNames = Resources.getResourceAsStream("db/migration/V5__unique_category_names.sql")) {
                 statement.execute("CREATE SCHEMA tagnav_write_test");
                 statement.execute("SET LOCAL search_path TO tagnav_write_test");
                 statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
+                statement.execute(new String(uniqueNames.readAllBytes(), StandardCharsets.UTF_8));
 
                 var categories = session.getMapper(CategoryMapper.class);
                 var tags = session.getMapper(TagMapper.class);
@@ -52,8 +57,23 @@ class WriteMapperTest {
                 Category category = categories.insert(input);
                 assertNotNull(category.getId());
                 assertNotNull(category.getCreatedAt());
-                category.setName("Updated");
-                assertEquals("Updated", categories.update(category).getName());
+                category.setName("TOOLS");
+                category.setSortOrder(null);
+                Category renamed = categories.update(category);
+                assertEquals("TOOLS", renamed.getName());
+                assertEquals(1, renamed.getSortOrder());
+                category.setSortOrder(0);
+                assertEquals(0, categories.update(category).getSortOrder());
+
+                var beforeConflict = session.getConnection().setSavepoint();
+                var duplicate = assertThrows(PersistenceException.class, () -> categories.insert(input));
+                assertEquals("23505", ((SQLException) duplicate.getCause()).getSQLState());
+                session.getConnection().rollback(beforeConflict);
+                category.setName("default");
+                var conflict = assertThrows(PersistenceException.class, () -> categories.update(category));
+                assertEquals("23505", ((SQLException) conflict.getCause()).getSQLState());
+                session.getConnection().rollback(beforeConflict);
+                assertEquals("TOOLS", categories.findById(category.getId()).getName());
 
                 Tag draft = new Tag();
                 draft.setTitle("Original");

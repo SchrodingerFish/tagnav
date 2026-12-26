@@ -11,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.util.List;
 import java.util.Optional;
@@ -107,26 +108,27 @@ class CategoryServiceTest {
     @Test
     void createDuplicateCategoryIsRejected() {
         Category input = category(null, "Tools", false);
-        when(categoryMapper.countByName("Tools", null)).thenReturn(1);
+        when(categoryMapper.insert(input)).thenThrow(new DuplicateKeyException("duplicate"));
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> categoryService.createCategory(input));
 
         assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
-        verify(categoryMapper, never()).insert(any(Category.class));
+        assertEquals("Category already exists", exception.getMessage());
+        verifyNoInteractions(cacheService);
     }
 
     @Test
     void updateCategoryWithDuplicateNameIsRejected() {
-        when(categoryMapper.findById(2L)).thenReturn(category(2L, "Tools", false));
-        when(categoryMapper.countByName("Design", 2L)).thenReturn(1);
         Category input = category(null, "Design", false);
+        when(categoryMapper.update(input)).thenThrow(new DuplicateKeyException("duplicate"));
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> categoryService.updateCategory(2L, input));
 
         assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
-        verify(categoryMapper, never()).update(any(Category.class));
+        assertEquals("Category already exists", exception.getMessage());
+        verifyNoInteractions(cacheService);
     }
 
     @Test
@@ -155,8 +157,22 @@ class CategoryServiceTest {
     }
 
     @Test
-    void updateRejectsCategoryDeletedAfterLookup() {
-        when(categoryMapper.findById(2L)).thenReturn(category(2L, "Tools", false));
+    void updateReturnsPersistedCategoryWithoutReadingItFirst() {
+        Category input = category(null, "  Tools  ", false);
+        input.setSortOrder(null);
+        Category saved = category(2L, "Tools", true);
+        saved.setSortOrder(7);
+        when(categoryMapper.update(input)).thenReturn(saved);
+
+        assertEquals(saved, categoryService.updateCategory(2L, input));
+        assertEquals(2L, input.getId());
+        assertEquals("Tools", input.getName());
+        verify(categoryMapper, never()).findById(any());
+        verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
+    }
+
+    @Test
+    void updateRejectsMissingCategory() {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> categoryService.updateCategory(2L, category(null, "Other", false)));
         assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());

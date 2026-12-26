@@ -23,14 +23,6 @@
         SELECT <include refid="CategoryColumns"/> FROM categories WHERE id = #{id}
     </select>
 
-    <select id="countByName" resultType="int">
-        SELECT COUNT(*) FROM categories
-        WHERE LOWER(name) = LOWER(#{name})
-        <if test="excludeId != null">
-            AND id != #{excludeId}
-        </if>
-    </select>
-
     <select id="insert" resultMap="CategoryResultMap" affectData="true" flushCache="true" useCache="false">
         INSERT INTO categories (name, sort_order, is_system, created_at, updated_at)
         VALUES (#{name}, #{sortOrder}, #{isSystem}, NOW(), NOW())
@@ -40,7 +32,7 @@
     <select id="update" resultMap="CategoryResultMap" affectData="true" flushCache="true" useCache="false">
         UPDATE categories
         SET name = #{name},
-            sort_order = #{sortOrder},
+            sort_order = COALESCE(#{sortOrder}, sort_order),
             updated_at = NOW()
         WHERE id = #{id}
         RETURNING <include refid="CategoryColumns"/>

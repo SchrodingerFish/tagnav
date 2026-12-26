@@ -5,12 +5,14 @@ import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.entity.Category;
 import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.mapper.CategoryMapper;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 public class CategoryService {
@@ -48,35 +50,32 @@ public class CategoryService {
     @Transactional
     public Category createCategory(Category category) {
         category.setName(category.getName().trim());
-        if (categoryMapper.countByName(category.getName(), null) > 0) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Category already exists");
-        }
         if (category.getSortOrder() == null) {
             category.setSortOrder(0);
         }
         category.setIsSystem(false);
-        Category created = categoryMapper.insert(category);
-        evictCategoryCaches();
-        return created;
+        return save(() -> categoryMapper.insert(category));
     }
 
     @Transactional
     public Category updateCategory(Long id, Category category) {
-        Category existing = getCategoryById(id);
         category.setId(id);
         category.setName(category.getName().trim());
-        if (categoryMapper.countByName(category.getName(), id) > 0) {
+        return save(() -> categoryMapper.update(category));
+    }
+
+    private Category save(Supplier<Category> write) {
+        Category saved;
+        try {
+            saved = write.get();
+        } catch (DuplicateKeyException e) {
             throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Category already exists");
         }
-        if (category.getSortOrder() == null) {
-            category.setSortOrder(existing.getSortOrder());
-        }
-        Category updated = categoryMapper.update(category);
-        if (updated == null) {
+        if (saved == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Category not found");
         }
         evictCategoryCaches();
-        return updated;
+        return saved;
     }
 
     @Transactional

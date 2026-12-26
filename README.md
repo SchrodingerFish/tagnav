@@ -52,6 +52,15 @@ TagNav 是一个现代化的、响应式的书签导航管理系统，旨在帮�
 
 在 PostgreSQL 中创建一个名为 `tagnav` 的空数据库即可。表结构与演示数据由 Flyway 在后端启动时自动迁移（脚本位于 `back/src/main/resources/db/migration/`）。
 
+已有数据库升级到 V5 前，请先检查是否存在忽略大小写后重名的分类。
+
+```sql
+SELECT LOWER(name) AS normalized_name, ARRAY_AGG(id ORDER BY id) AS category_ids
+FROM categories GROUP BY LOWER(name) HAVING COUNT(*) > 1;
+```
+
+如有结果，请按 ID 确认并重命名重复分类，再启动新版后端。V5 会为 `LOWER(name)` 建立唯一索引，遇到重名会停止迁移，不会自动合并或删除分类。
+
 缓存使用 Redis（可选）：后端默认连接 `localhost:6379`，若本地未启动 Redis，缓存查询会自动降级为直接查询数据库。
 
 ### 2. 后端启动
