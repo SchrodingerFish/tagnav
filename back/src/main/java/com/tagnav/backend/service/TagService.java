@@ -13,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 @Service
 public class TagService {
@@ -37,24 +36,12 @@ public class TagService {
     }
 
     public List<Tag> getAllTags() {
-        Optional<List<Tag>> cached = cacheService.get(ALL_TAGS_KEY, TAG_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
-        List<Tag> tags = tagMapper.findAll();
-        cacheService.put(ALL_TAGS_KEY, tags, TAGS_TTL);
-        return tags;
+        return cacheService.getOrLoad(ALL_TAGS_KEY, TAG_LIST_TYPE, TAGS_TTL, tagMapper::findAll);
     }
 
     public List<Tag> getTagsByCategory(Long categoryId) {
-        String key = CATEGORY_TAGS_KEY + categoryId;
-        Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
-        List<Tag> tags = tagMapper.findByCategoryId(categoryId);
-        cacheService.put(key, tags, TAGS_TTL);
-        return tags;
+        return cacheService.getOrLoad(CATEGORY_TAGS_KEY + categoryId, TAG_LIST_TYPE, TAGS_TTL,
+                () -> tagMapper.findByCategoryId(categoryId));
     }
 
     public List<Tag> searchTags(String keyword, Long categoryId) {
@@ -68,17 +55,15 @@ public class TagService {
                 lowerCaseKeyword.getBytes(StandardCharsets.UTF_8));
         String normalizedCategory = categoryId == null ? "all" : categoryId.toString();
         String key = SEARCH_TAGS_KEY + normalizedCategory + ":" + keywordHash;
-        Optional<List<Tag>> cached = cacheService.get(key, TAG_LIST_TYPE);
-        if (cached.isPresent()) {
-            return cached.get();
-        }
-        String escapedKeyword = normalizedKeyword
+        return cacheService.getOrLoad(key, TAG_LIST_TYPE, SEARCH_TTL,
+                () -> tagMapper.search(escapeKeyword(normalizedKeyword), categoryId));
+    }
+
+    private String escapeKeyword(String keyword) {
+        return keyword
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
-        List<Tag> tags = tagMapper.search(escapedKeyword, categoryId);
-        cacheService.put(key, tags, SEARCH_TTL);
-        return tags;
     }
 
     public Tag getTagById(Long id) {

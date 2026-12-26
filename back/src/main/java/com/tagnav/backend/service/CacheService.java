@@ -1,5 +1,6 @@
 package com.tagnav.backend.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -13,8 +14,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.Duration;
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Thin Redis cache wrapper with graceful degradation: if Redis is unavailable,
@@ -37,25 +38,31 @@ public class CacheService {
         this.objectMapper = objectMapper;
     }
 
-    public <T> Optional<T> get(String key, TypeReference<T> type) {
+    public <T> T getOrLoad(String key, TypeReference<T> type, Duration ttl, Supplier<T> loader) {
+        String json;
         try {
-            String json = redisTemplate.opsForValue().get(key);
-            if (json == null) {
-                return Optional.empty();
-            }
-            return Optional.ofNullable(objectMapper.readValue(json, type));
+            json = redisTemplate.opsForValue().get(key);
         } catch (Exception e) {
+            // Avoid a second connection timeout on the same request.
             log.warn("Redis read failed for key {}: {}", key, e.getMessage());
-            return Optional.empty();
+            return loader.get();
         }
-    }
+        if (json != null) {
+            try {
+                T cached = objectMapper.readValue(json, type);
+                if (cached != null) return cached;
+            } catch (JsonProcessingException e) {
+                log.warn("Replacing invalid cached data for key {}", key);
+            }
+        }
 
-    public void put(String key, Object value, Duration ttl) {
+        T value = loader.get();
         try {
             redisTemplate.opsForValue().set(key, objectMapper.writeValueAsString(value), ttl);
         } catch (Exception e) {
             log.warn("Redis write failed for key {}: {}", key, e.getMessage());
         }
+        return value;
     }
 
     private void afterCommit(Runnable action) {
