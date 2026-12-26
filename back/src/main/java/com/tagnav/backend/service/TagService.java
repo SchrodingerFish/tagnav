@@ -93,26 +93,29 @@ public class TagService {
     public Tag createTag(Tag tag) {
         normalize(tag);
         validateCategory(tag.getCategoryId());
-        tagMapper.insert(tag);
+        Tag created = tagMapper.insert(tag);
         evictTagCaches();
-        return tagMapper.findById(tag.getId());
+        return created;
     }
 
     @Transactional
     public Tag updateTag(Long id, Tag tag) {
-        getTagById(id);
         normalize(tag);
         validateCategory(tag.getCategoryId());
         tag.setId(id);
-        tagMapper.update(tag);
+        Tag updated = tagMapper.update(tag);
+        if (updated == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Tag not found");
+        }
         evictTagCaches();
-        return tagMapper.findById(id);
+        return updated;
     }
 
     @Transactional
     public void deleteTag(Long id) {
-        getTagById(id);
-        tagMapper.delete(id);
+        if (tagMapper.delete(id) == 0) {
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Tag not found");
+        }
         evictTagCaches();
     }
 

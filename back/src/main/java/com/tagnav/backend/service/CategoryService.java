@@ -55,9 +55,9 @@ public class CategoryService {
             category.setSortOrder(0);
         }
         category.setIsSystem(false);
-        categoryMapper.insert(category);
+        Category created = categoryMapper.insert(category);
         evictCategoryCaches();
-        return categoryMapper.findById(category.getId());
+        return created;
     }
 
     @Transactional
@@ -71,18 +71,21 @@ public class CategoryService {
         if (category.getSortOrder() == null) {
             category.setSortOrder(existing.getSortOrder());
         }
-        categoryMapper.update(category);
+        Category updated = categoryMapper.update(category);
+        if (updated == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Category not found");
+        }
         evictCategoryCaches();
-        return categoryMapper.findById(id);
+        return updated;
     }
 
     @Transactional
     public void deleteCategory(Long id) {
-        Category existing = getCategoryById(id);
-        if (Boolean.TRUE.equals(existing.getIsSystem())) {
+        if (categoryMapper.delete(id) == 0) {
+            // A missing row and a protected system category both affect zero rows.
+            getCategoryById(id);
             throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Cannot delete the default category");
         }
-        categoryMapper.delete(id);
         evictCategoryCaches();
         // Deleting a category sets tags.category_id to NULL, so cached tag lists are stale as well.
         cacheService.evictByPrefix(CacheService.TAG_CACHE_PREFIX);

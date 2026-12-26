@@ -16,9 +16,9 @@ public interface TagMapper {
 
     Tag findById(Long id);
 
-    void insert(Tag tag);
+    Tag insert(Tag tag);
 
-    void update(Tag tag);
+    Tag update(Tag tag);
 
-    void delete(Long id);
+    int delete(Long id);
 }

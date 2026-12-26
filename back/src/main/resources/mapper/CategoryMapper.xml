@@ -31,21 +31,23 @@
         </if>
     </select>
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    <select id="insert" resultMap="CategoryResultMap" affectData="true" flushCache="true" useCache="false">
         INSERT INTO categories (name, sort_order, is_system, created_at, updated_at)
         VALUES (#{name}, #{sortOrder}, #{isSystem}, NOW(), NOW())
-    </insert>
+        RETURNING <include refid="CategoryColumns"/>
+    </select>
 
-    <update id="update">
+    <select id="update" resultMap="CategoryResultMap" affectData="true" flushCache="true" useCache="false">
         UPDATE categories
         SET name = #{name},
             sort_order = #{sortOrder},
             updated_at = NOW()
         WHERE id = #{id}
-    </update>
+        RETURNING <include refid="CategoryColumns"/>
+    </select>
 
     <delete id="delete">
-        DELETE FROM categories WHERE id = #{id}
+        DELETE FROM categories WHERE id = #{id} AND NOT is_system
     </delete>
 
 </mapper>

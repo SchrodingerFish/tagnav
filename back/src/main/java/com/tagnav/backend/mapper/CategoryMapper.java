@@ -14,9 +14,9 @@ public interface CategoryMapper {
 
     int countByName(@Param("name") String name, @Param("excludeId") Long excludeId);
 
-    void insert(Category category);
+    Category insert(Category category);
 
-    void update(Category category);
+    Category update(Category category);
 
-    void delete(Long id);
+    int delete(Long id);
 }

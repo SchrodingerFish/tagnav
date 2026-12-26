@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -114,16 +113,12 @@ class TagServiceTest {
     @Test
     void createTagEvictsTagCache() {
         Tag input = tag(null, "New");
-        doAnswer(invocation -> {
-            Tag argument = invocation.getArgument(0);
-            argument.setId(5L);
-            return null;
-        }).when(tagMapper).insert(any(Tag.class));
-        when(tagMapper.findById(5L)).thenReturn(tag(5L, "New"));
+        Tag saved = tag(5L, "New");
+        when(tagMapper.insert(input)).thenReturn(saved);
 
-        tagService.createTag(input);
+        assertEquals(saved, tagService.createTag(input));
 
-        verify(tagMapper).insert(input);
+        verify(tagMapper, never()).findById(any());
         verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
     }
 
@@ -131,12 +126,7 @@ class TagServiceTest {
     void createTagTrimsTitleAndUrl() {
         Tag input = tag(null, "  Trimmed  ");
         input.setUrl("  https://example.com  ");
-        doAnswer(invocation -> {
-            Tag argument = invocation.getArgument(0);
-            argument.setId(7L);
-            return null;
-        }).when(tagMapper).insert(any(Tag.class));
-        when(tagMapper.findById(7L)).thenReturn(tag(7L, "Trimmed"));
+        when(tagMapper.insert(input)).thenReturn(tag(7L, "Trimmed"));
 
         tagService.createTag(input);
 
@@ -145,13 +135,41 @@ class TagServiceTest {
     }
 
     @Test
-    void deleteMissingTagIsRejected() {
-        when(tagMapper.findById(42L)).thenReturn(null);
+    void updateReturnsDatabaseRowWithoutExtraReads() {
+        Tag input = tag(null, "Changed");
+        Tag saved = tag(42L, "Changed");
+        when(tagMapper.update(input)).thenReturn(saved);
 
+        assertEquals(saved, tagService.updateTag(42L, input));
+        assertEquals(42L, input.getId());
+        verify(tagMapper, never()).findById(any());
+        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+    }
+
+    @Test
+    void updateMissingTagIsRejected() {
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> tagService.updateTag(42L, tag(null, "Changed")));
+
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
+        verifyNoInteractions(cacheService);
+    }
+
+    @Test
+    void deleteTagSkipsPreflightRead() {
+        when(tagMapper.delete(42L)).thenReturn(1);
+        tagService.deleteTag(42L);
+        verify(tagMapper, never()).findById(any());
+        verify(cacheService).evictByPrefix(CacheService.TAG_CACHE_PREFIX);
+    }
+
+    @Test
+    void deleteMissingTagIsRejected() {
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> tagService.deleteTag(42L));
 
         assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
-        verify(tagMapper, never()).delete(42L);
+        verify(tagMapper).delete(42L);
+        verifyNoInteractions(cacheService);
     }
 }

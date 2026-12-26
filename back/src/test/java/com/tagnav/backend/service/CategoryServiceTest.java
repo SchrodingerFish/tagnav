@@ -21,7 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -91,12 +90,12 @@ class CategoryServiceTest {
                 () -> categoryService.deleteCategory(1L));
 
         assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
-        verify(categoryMapper, never()).delete(1L);
+        verifyNoInteractions(cacheService);
     }
 
     @Test
     void deleteCategoryEvictsCategoryAndTagCaches() {
-        when(categoryMapper.findById(2L)).thenReturn(category(2L, "Tools", false));
+        when(categoryMapper.delete(2L)).thenReturn(1);
 
         categoryService.deleteCategory(2L);
 
@@ -134,19 +133,33 @@ class CategoryServiceTest {
     void createCategoryForcesNonSystemFlagAndEvictsCache() {
         Category input = category(null, "  Reading  ", false);
         input.setIsSystem(true);
-        doAnswer(invocation -> {
-            Category argument = invocation.getArgument(0);
-            argument.setId(10L);
-            return null;
-        }).when(categoryMapper).insert(any(Category.class));
-        when(categoryMapper.findById(10L)).thenReturn(category(10L, "Reading", false));
+        Category saved = category(10L, "Reading", false);
+        when(categoryMapper.insert(input)).thenReturn(saved);
 
-        categoryService.createCategory(input);
+        assertEquals(saved, categoryService.createCategory(input));
 
         ArgumentCaptor<Category> captor = ArgumentCaptor.forClass(Category.class);
         verify(categoryMapper).insert(captor.capture());
         assertEquals("Reading", captor.getValue().getName());
         assertFalse(captor.getValue().getIsSystem());
+        verify(categoryMapper, never()).findById(any());
         verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
+    }
+
+    @Test
+    void deleteMissingCategoryIsRejected() {
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> categoryService.deleteCategory(99L));
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
+        verifyNoInteractions(cacheService);
+    }
+
+    @Test
+    void updateRejectsCategoryDeletedAfterLookup() {
+        when(categoryMapper.findById(2L)).thenReturn(category(2L, "Tools", false));
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> categoryService.updateCategory(2L, category(null, "Other", false)));
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
+        verifyNoInteractions(cacheService);
     }
 }
