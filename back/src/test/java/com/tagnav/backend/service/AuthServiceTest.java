@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -66,11 +65,11 @@ class AuthServiceTest {
     void firstRegisteredUserBecomesAdmin() {
         when(userMapper.countAdmins()).thenReturn(0);
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
-        doAnswer(invocation -> {
+        when(userMapper.insert(any(User.class))).thenAnswer(invocation -> {
             User inserted = invocation.getArgument(0);
             inserted.setId(1L);
-            return null;
-        }).when(userMapper).insert(any(User.class));
+            return inserted;
+        });
 
         AuthResponse response = authService.register(
                 new RegisterRequest("alice", "password123", "  ", ""));
@@ -80,6 +79,7 @@ class AuthServiceTest {
         assertEquals("alice", response.user().username());
         assertNull(response.user().email());
         verify(userMapper).acquireRegistrationLock();
+        verify(userMapper, never()).findById(any());
         ArgumentCaptor<UserSession> sessionCaptor = ArgumentCaptor.forClass(UserSession.class);
         verify(sessionMapper).insert(sessionCaptor.capture());
         assertEquals(64, sessionCaptor.getValue().getTokenHash().length());
@@ -90,11 +90,11 @@ class AuthServiceTest {
     void subsequentRegisteredUserIsRegularUser() {
         when(userMapper.countAdmins()).thenReturn(1);
         when(passwordEncoder.encode("password123")).thenReturn("hashed");
-        doAnswer(invocation -> {
+        when(userMapper.insert(any(User.class))).thenAnswer(invocation -> {
             User inserted = invocation.getArgument(0);
             inserted.setId(2L);
-            return null;
-        }).when(userMapper).insert(any(User.class));
+            return inserted;
+        });
 
         AuthResponse response = authService.register(
                 new RegisterRequest("bob", "password123", "bob@example.com", "13800138000"));
@@ -106,7 +106,7 @@ class AuthServiceTest {
 
     @Test
     void registerRejectsDuplicateUsername() {
-        when(userMapper.countByUsername("alice", null)).thenReturn(1);
+        when(userMapper.findConflictingField(any())).thenReturn("username");
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> authService.register(new RegisterRequest("alice", "password123", null, null)));
@@ -186,7 +186,7 @@ class AuthServiceTest {
 
     @Test
     void updateProfileRequiresValidCurrentPasswordWhenChangingPassword() {
-        when(userMapper.findById(1L)).thenReturn(user(1L, "alice", "USER"));
+        when(userMapper.findPasswordHashForUpdate(1L)).thenReturn("hashed-password");
         when(passwordEncoder.matches("bad-password", "hashed-password")).thenReturn(false);
 
         BusinessException exception = assertThrows(BusinessException.class,
@@ -194,14 +194,12 @@ class AuthServiceTest {
                         new UpdateProfileRequest("alice", null, null, "bad-password", "newpassword123")));
 
         assertEquals(ErrorCode.PARAM_ERROR.getCode(), exception.getCode());
-        verify(userMapper, never()).update(any(User.class));
+        verify(userMapper, never()).updateProfile(any(User.class));
     }
 
     @Test
     void updateProfileUpdatesUsernameEmailAndPhone() {
-        User existing = user(1L, "alice", "USER");
-        existing.setEmail("old@example.com");
-        when(userMapper.findById(1L)).thenReturn(existing);
+        when(userMapper.updateProfile(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponse response = authService.updateProfile(1L, "current-token",
                 new UpdateProfileRequest("alice2", "new@example.com", " 13900000000 ", null, null));
@@ -209,14 +207,26 @@ class AuthServiceTest {
         assertEquals("alice2", response.username());
         assertEquals("new@example.com", response.email());
         assertEquals("13900000000", response.phone());
-        assertEquals("hashed-password", existing.getPasswordHash());
-        verify(userMapper).update(existing);
+        ArgumentCaptor<User> changes = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).updateProfile(changes.capture());
+        assertNull(changes.getValue().getPasswordHash());
+        verify(userMapper, never()).findById(any());
+        verify(userMapper, never()).findPasswordHashForUpdate(any());
+        verify(sessionMapper, never()).deleteByUserIdExcept(any(), anyString());
+    }
+
+    @Test
+    void updateProfileReportsMissingRow() {
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> authService.updateProfile(5L, "current-token",
+                        new UpdateProfileRequest("alice", null, null, null, null)));
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), exception.getCode());
     }
 
     @Test
     void updateProfileWithNewPasswordRevokesOtherSessions() {
-        User existing = user(1L, "alice", "USER");
-        when(userMapper.findById(1L)).thenReturn(existing);
+        when(userMapper.findPasswordHashForUpdate(1L)).thenReturn("hashed-password");
+        when(userMapper.updateProfile(any())).thenReturn(user(1L, "alice", "USER"));
         when(passwordEncoder.matches("old-password", "hashed-password")).thenReturn(true);
         when(passwordEncoder.encode("newpassword123")).thenReturn("new-hash");
 
@@ -227,7 +237,9 @@ class AuthServiceTest {
         verify(sessionMapper).deleteByUserIdExcept(org.mockito.ArgumentMatchers.eq(1L), hashCaptor.capture());
         assertEquals(64, hashCaptor.getValue().length());
         assertNotEquals("current-token", hashCaptor.getValue());
-        assertEquals("new-hash", existing.getPasswordHash());
+        ArgumentCaptor<User> changes = ArgumentCaptor.forClass(User.class);
+        verify(userMapper).updateProfile(changes.capture());
+        assertEquals("new-hash", changes.getValue().getPasswordHash());
     }
 
     @Test
@@ -264,6 +276,7 @@ class AuthServiceTest {
         when(userMapper.findById(2L)).thenReturn(user(2L, "bob", "ADMIN"));
         when(userMapper.countAdmins()).thenReturn(2);
 
+        when(userMapper.updateRole(2L, "USER")).thenReturn(user(2L, "bob", "USER"));
         UserResponse response = authService.updateRole(1L, 2L, "user");
 
         assertEquals("USER", response.role());
@@ -274,6 +287,7 @@ class AuthServiceTest {
     void updateRoleNormalizesAndPersistsTargetRole() {
         when(userMapper.findById(2L)).thenReturn(user(2L, "bob", "USER"));
 
+        when(userMapper.updateRole(2L, "ADMIN")).thenReturn(user(2L, "bob", "ADMIN"));
         UserResponse response = authService.updateRole(1L, 2L, "admin");
 
         assertEquals("ADMIN", response.role());

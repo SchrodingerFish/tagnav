@@ -14,7 +14,7 @@
     </resultMap>
 
     <sql id="UserColumns">
-        id, username, password_hash, email, phone, role, created_at, updated_at
+        id, username, email, phone, role, created_at, updated_at
     </sql>
 
     <select id="countAdmins" resultType="int">
@@ -30,62 +30,61 @@
     </select>
 
     <select id="findByUsername" resultMap="UserResultMap">
-        SELECT <include refid="UserColumns"/> FROM users WHERE LOWER(username) = LOWER(#{username})
+        SELECT <include refid="UserColumns"/>, password_hash FROM users WHERE LOWER(username) = LOWER(#{username})
     </select>
 
     <select id="findBySessionTokenHash" resultMap="UserResultMap">
-        SELECT u.id, u.username, u.password_hash, u.email, u.phone, u.role, u.created_at, u.updated_at
+        SELECT u.id, u.username, u.email, u.phone, u.role, u.created_at, u.updated_at
         FROM users u
         INNER JOIN user_sessions s ON s.user_id = u.id
         WHERE s.token_hash = #{tokenHash}
           AND s.expires_at &gt; #{now}
     </select>
 
-    <select id="countByUsername" resultType="int">
-        SELECT COUNT(*) FROM users
-        WHERE LOWER(username) = LOWER(#{username})
-        <if test="excludeId != null">
-            AND id != #{excludeId}
-        </if>
+    <select id="findPasswordHashForUpdate" resultType="string" useCache="false" flushCache="true">
+        SELECT password_hash FROM users WHERE id = #{id} FOR UPDATE
     </select>
 
-    <select id="countByEmail" resultType="int">
-        SELECT COUNT(*) FROM users
-        WHERE email IS NOT NULL AND LOWER(email) = LOWER(#{email})
-        <if test="excludeId != null">
-            AND id != #{excludeId}
-        </if>
+    <sql id="ExcludeSelf">
+        <if test="id != null">AND id != #{id}</if>
+    </sql>
+
+    <select id="findConflictingField" resultType="string">
+        SELECT CASE
+            WHEN EXISTS (SELECT 1 FROM users WHERE LOWER(username) = LOWER(#{username}) <include refid="ExcludeSelf"/>) THEN 'username'
+            <if test="email != null">
+                WHEN EXISTS (SELECT 1 FROM users WHERE LOWER(email) = LOWER(#{email}) <include refid="ExcludeSelf"/>) THEN 'email'
+            </if>
+            <if test="phone != null">
+                WHEN EXISTS (SELECT 1 FROM users WHERE phone = #{phone} <include refid="ExcludeSelf"/>) THEN 'phone'
+            </if>
+        END
     </select>
 
-    <select id="countByPhone" resultType="int">
-        SELECT COUNT(*) FROM users
-        WHERE phone = #{phone}
-        <if test="excludeId != null">
-            AND id != #{excludeId}
-        </if>
-    </select>
-
-    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    <select id="insert" resultMap="UserResultMap" affectData="true" flushCache="true" useCache="false">
         INSERT INTO users (username, password_hash, email, phone, role, created_at, updated_at)
         VALUES (#{username}, #{passwordHash}, #{email}, #{phone}, #{role}, NOW(), NOW())
-    </insert>
+        RETURNING <include refid="UserColumns"/>
+    </select>
 
-    <update id="update">
+    <select id="updateProfile" resultMap="UserResultMap" affectData="true" flushCache="true" useCache="false">
         UPDATE users
         SET username = #{username},
-            password_hash = #{passwordHash},
+            <if test="passwordHash != null">password_hash = #{passwordHash},</if>
             email = #{email},
             phone = #{phone},
             updated_at = NOW()
         WHERE id = #{id}
-    </update>
+        RETURNING <include refid="UserColumns"/>
+    </select>
 
-    <update id="updateRole">
+    <select id="updateRole" resultMap="UserResultMap" affectData="true" flushCache="true" useCache="false">
         UPDATE users
         SET role = #{role},
             updated_at = NOW()
         WHERE id = #{id}
-    </update>
+        RETURNING <include refid="UserColumns"/>
+    </select>
 
     <select id="findAll" resultMap="UserResultMap">
         SELECT <include refid="UserColumns"/> FROM users ORDER BY id ASC

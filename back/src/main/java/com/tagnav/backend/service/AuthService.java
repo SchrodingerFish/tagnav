@@ -56,23 +56,13 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String username = request.username().trim();
-        String email = normalizeNullable(request.email());
-        String phone = normalizeNullable(request.phone());
-
-        // Serialize first-user role assignment across concurrent registrations.
-        userMapper.acquireRegistrationLock();
-        ensureUnique(username, email, phone, null);
-
-        User user = new User();
-        user.setUsername(username);
+        User user = profileFields(null, request.username(), request.email(), request.phone());
+        // Keep password encoding outside the global lock shared with role updates.
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setEmail(email);
-        user.setPhone(phone);
+        userMapper.acquireRegistrationLock();
+        ensureUnique(user);
         user.setRole(userMapper.countAdmins() == 0 ? ROLE_ADMIN : ROLE_USER);
-        userMapper.insert(user);
-        User saved = userMapper.findById(user.getId());
-        return createAuthResponse(saved != null ? saved : user);
+        return createAuthResponse(userMapper.insert(user));
     }
 
     @Transactional
@@ -104,36 +94,29 @@ public class AuthService {
     }
 
     public UserResponse getUser(Long userId) {
-        return UserResponse.from(requireUser(userId));
+        return UserResponse.from(requireUser(userMapper.findById(userId)));
     }
 
     @Transactional
     public UserResponse updateProfile(Long userId, String currentRawToken, UpdateProfileRequest request) {
-        User user = requireUser(userId);
-        String username = request.username().trim();
-        String email = normalizeNullable(request.email());
-        String phone = normalizeNullable(request.phone());
-
-        ensureUnique(username, email, phone, userId);
-        user.setUsername(username);
-        user.setEmail(email);
-        user.setPhone(phone);
-
-        boolean passwordChanged = false;
+        User changes = profileFields(userId, request.username(), request.email(), request.phone());
+        ensureUnique(changes);
         if (request.newPassword() != null) {
-            if (request.currentPassword() == null
-                    || !passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            String hash = userMapper.findPasswordHashForUpdate(userId);
+            if (hash == null) {
+                throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "User not found");
+            }
+            if (request.currentPassword() == null || !passwordEncoder.matches(request.currentPassword(), hash)) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Current password is incorrect");
             }
-            user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-            passwordChanged = true;
+            changes.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         }
 
-        userMapper.update(user);
-        if (passwordChanged && StringUtils.hasText(currentRawToken)) {
+        User saved = requireUser(userMapper.updateProfile(changes));
+        if (request.newPassword() != null && StringUtils.hasText(currentRawToken)) {
             sessionMapper.deleteByUserIdExcept(userId, hashToken(currentRawToken));
         }
-        return UserResponse.from(requireUser(userId));
+        return UserResponse.from(saved);
     }
 
     public List<UserResponse> listUsers() {
@@ -151,14 +134,13 @@ public class AuthService {
         }
         // Serialize role updates with registration so the last-admin invariant cannot be raced.
         userMapper.acquireRegistrationLock();
-        User target = requireUser(targetId);
+        User target = requireUser(userMapper.findById(targetId));
         if (ROLE_ADMIN.equals(target.getRole()) && ROLE_USER.equals(role)
                 && userMapper.countAdmins() <= 1) {
             throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Cannot remove the last admin");
         }
         if (!role.equals(target.getRole())) {
-            userMapper.updateRole(targetId, role);
-            target.setRole(role);
+            target = requireUser(userMapper.updateRole(targetId, role));
         }
         return UserResponse.from(target);
     }
@@ -179,20 +161,28 @@ public class AuthService {
         return new AuthResponse(rawToken, UserResponse.from(user));
     }
 
-    private void ensureUnique(String username, String email, String phone, Long excludeId) {
-        if (userMapper.countByUsername(username, excludeId) > 0) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Username already exists");
-        }
-        if (email != null && userMapper.countByEmail(email, excludeId) > 0) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Email already in use");
-        }
-        if (phone != null && userMapper.countByPhone(phone, excludeId) > 0) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Phone already in use");
-        }
+    private User profileFields(Long id, String username, String email, String phone) {
+        User user = new User();
+        user.setId(id);
+        user.setUsername(username.trim());
+        user.setEmail(normalizeNullable(email));
+        user.setPhone(normalizeNullable(phone));
+        return user;
     }
 
-    private User requireUser(Long userId) {
-        User user = userId == null ? null : userMapper.findById(userId);
+    private void ensureUnique(User user) {
+        String conflict = userMapper.findConflictingField(user);
+        if (conflict == null) return;
+        String message = switch (conflict) {
+            case "username" -> "Username already exists";
+            case "email" -> "Email already in use";
+            case "phone" -> "Phone already in use";
+            default -> throw new IllegalStateException("Unexpected user field: " + conflict);
+        };
+        throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), message);
+    }
+
+    private User requireUser(User user) {
         if (user == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "User not found");
         }

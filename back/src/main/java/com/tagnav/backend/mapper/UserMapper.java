@@ -18,17 +18,15 @@ public interface UserMapper {
 
     User findBySessionTokenHash(@Param("tokenHash") String tokenHash, @Param("now") java.time.LocalDateTime now);
 
-    int countByUsername(@Param("username") String username, @Param("excludeId") Long excludeId);
+    String findConflictingField(User user);
 
-    int countByEmail(@Param("email") String email, @Param("excludeId") Long excludeId);
+    String findPasswordHashForUpdate(Long id);
 
-    int countByPhone(@Param("phone") String phone, @Param("excludeId") Long excludeId);
+    User insert(User user);
 
-    void insert(User user);
+    User updateProfile(User user);
 
-    void update(User user);
-
-    void updateRole(@Param("id") Long id, @Param("role") String role);
+    User updateRole(@Param("id") Long id, @Param("role") String role);
 
     List<User> findAll();
 }

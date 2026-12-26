@@ -2,12 +2,14 @@ package com.tagnav.backend.mapper;
 
 import com.tagnav.backend.entity.Category;
 import com.tagnav.backend.entity.Tag;
+import com.tagnav.backend.entity.User;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.exceptions.PersistenceException;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
+import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactoryBuilder;
 import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
 import org.junit.jupiter.api.Test;
@@ -23,19 +25,73 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @EnabledIfEnvironmentVariable(named = "TAGNAV_TEST_JDBC_URL", matches = ".+")
 class WriteMapperTest {
-    @Test
-    void writesReturnPersistedRowsAndRespectCategoryConstraints() throws Exception {
+    private SqlSession openSession(String... mapperPaths) throws Exception {
         var dataSource = new UnpooledDataSource("org.postgresql.Driver",
                 System.getenv("TAGNAV_TEST_JDBC_URL"), "postgres", System.getenv("TAGNAV_TEST_DB_PASSWORD"));
         var config = new Configuration(new Environment("test", new JdbcTransactionFactory(), dataSource));
-        for (String path : new String[]{"mapper/CategoryMapper.xml", "mapper/TagMapper.xml"}) {
+        for (String path : mapperPaths) {
             try (var xml = Resources.getResourceAsStream(path)) {
                 new XMLMapperBuilder(xml, config, path, config.getSqlFragments()).parse();
             }
         }
 
+        return new SqlSessionFactoryBuilder().build(config).openSession(false);
+    }
+
+    @Test
+    void userWritesReturnPublicFieldsAndOnlyChangePasswordsOnRequest() throws Exception {
+        try (var session = openSession("mapper/UserMapper.xml")) {
+            try (var statement = session.getConnection().createStatement();
+                 var schema = Resources.getResourceAsStream("db/migration/V4__users_and_sessions.sql")) {
+                statement.execute("CREATE SCHEMA tagnav_user_test");
+                statement.execute("SET LOCAL search_path TO tagnav_user_test");
+                statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
+                var users = session.getMapper(UserMapper.class);
+                User draft = new User();
+                draft.setUsername("Alice");
+                draft.setRole("USER");
+                draft.setPasswordHash("original");
+                assertNull(users.findConflictingField(draft));
+                draft.setEmail("Alice@example.org");
+                draft.setPhone("1234567");
+                User saved = users.insert(draft);
+                assertNotNull(saved.getId());
+                assertNotNull(saved.getCreatedAt());
+                assertNull(saved.getPasswordHash());
+                assertNull(users.findConflictingField(saved));
+
+                draft.setUsername("alice");
+                assertEquals("username", users.findConflictingField(draft));
+                draft.setUsername("Bob");
+                draft.setEmail("alice@example.org");
+                assertEquals("email", users.findConflictingField(draft));
+                draft.setEmail(null);
+                assertEquals("phone", users.findConflictingField(draft));
+                draft.setPhone(null);
+                assertNull(users.findConflictingField(draft));
+
+                saved.setEmail(null);
+                saved.setUsername("Renamed");
+                assertNull(users.updateProfile(saved).getEmail());
+                assertEquals("original", users.findPasswordHashForUpdate(saved.getId()));
+                saved.setPasswordHash("changed");
+                assertNull(users.updateProfile(saved).getPasswordHash());
+                assertEquals("changed", users.findByUsername("renamed").getPasswordHash());
+                assertEquals("ADMIN", users.updateRole(saved.getId(), "ADMIN").getRole());
+                assertNull(users.findAll().get(0).getPasswordHash());
+                saved.setId(-1L);
+                assertNull(users.updateProfile(saved));
+                assertNull(users.updateRole(-1L, "USER"));
+            } finally {
+                session.rollback(true);
+            }
+        }
+    }
+
+    @Test
+    void writesReturnPersistedRowsAndRespectCategoryConstraints() throws Exception {
         // DDL and fixtures live only in this transaction, isolated from existing tables.
-        try (var session = new SqlSessionFactoryBuilder().build(config).openSession(false)) {
+        try (var session = openSession("mapper/CategoryMapper.xml", "mapper/TagMapper.xml")) {
             try (var statement = session.getConnection().createStatement();
                  var schema = Resources.getResourceAsStream("db/migration/V1__init_schema.sql");
                  var uniqueNames = Resources.getResourceAsStream("db/migration/V5__unique_category_names.sql")) {
