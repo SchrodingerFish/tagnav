@@ -25,6 +25,25 @@ describe('api services', () => {
     clearAuthToken();
   });
 
+  it('propagates cancellation without showing an error toast', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const adapter = mockAdapter([]);
+    await expect(tagService.getAll(1, undefined, controller.signal)).rejects.toMatchObject({
+      code: 'ERR_CANCELED',
+    });
+    expect(adapter).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each(['login', 'register'] as const)('preserves the session on a business 401 from %s', async (action) => {
+    saveAuthToken('existing-session');
+    mockAdapter({ code: 401, message: 'Denied', data: null });
+    await expect(authService[action]({ username: 'alice', password: 'bad' })).rejects.toThrow('Denied');
+    expect(getAuthToken()).toBe('existing-session');
+    expect(toast.error).toHaveBeenCalledWith('Denied', { id: 'Denied' });
+  });
+
   it('attaches the stored bearer token to requests', async () => {
     saveAuthToken('secret-token');
     const adapter = mockAdapter({ code: 200, message: 'Success', data: [] });

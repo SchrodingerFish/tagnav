@@ -33,7 +33,7 @@ function createWrapper() {
 
 describe('AuthProvider', () => {
   afterEach(() => {
-    clearAuthToken();
+    act(() => clearAuthToken());
   });
 
   it('logs in, stores the token and exposes the current user', async () => {

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HomeClient } from './HomeClient';
-import { tagService } from '@/lib/api';
+import { categoryService, tagService } from '@/lib/api';
 
 vi.mock('@/lib/api', () => ({
   tagService: {
@@ -40,7 +40,7 @@ const initialData = {
   ],
 };
 
-function renderHome(data: typeof initialData = initialData) {
+function renderHome(data: typeof initialData | null = initialData) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -66,6 +66,31 @@ describe('HomeClient', () => {
     expect(screen.getByText('tag.empty')).toBeInTheDocument();
   });
 
+  it('cancels an unfinished request when switching categories', async () => {
+    const user = userEvent.setup();
+    vi.mocked(tagService.getAll).mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce([]);
+    renderHome();
+    await user.click(screen.getByRole('button', { name: 'Development' }));
+    const signal = vi.mocked(tagService.getAll).mock.lastCall?.[2];
+    expect(signal?.aborted).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Design' }));
+    expect(signal?.aborted).toBe(true);
+    expect(await screen.findByText('tag.emptyCategory')).toBeInTheDocument();
+  });
+
+  it('retries failed lists independently without reporting an empty result', async () => {
+    const user = userEvent.setup();
+    vi.mocked(categoryService.getAll).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(initialData.categories);
+    vi.mocked(tagService.getAll).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(initialData.tags);
+    renderHome(null);
+    const retry = await screen.findByText('common.retryTags');
+    expect(screen.queryByText('tag.empty')).not.toBeInTheDocument();
+    await user.click(retry);
+    expect(await screen.findByText('React')).toBeInTheDocument();
+    await user.click(screen.getByText('common.retryCategories'));
+    expect(await screen.findByRole('button', { name: 'Design' })).toBeInTheDocument();
+  });
+
   it('combines the active category and keyword when searching', async () => {
     const user = userEvent.setup();
     const nextTag = {
@@ -81,14 +106,14 @@ describe('HomeClient', () => {
 
     await user.click(screen.getByRole('button', { name: 'Development' }));
     await waitFor(() => {
-      expect(tagService.getAll).toHaveBeenCalledWith(1, undefined);
+      expect(tagService.getAll).toHaveBeenCalledWith(1, undefined, expect.any(AbortSignal));
     });
 
     const searchInput = screen.getByPlaceholderText('search.placeholder.tags');
     await user.type(searchInput, 'next{enter}');
 
     await waitFor(() => {
-      expect(tagService.getAll).toHaveBeenCalledWith(1, 'next');
+      expect(tagService.getAll).toHaveBeenCalledWith(1, 'next', expect.any(AbortSignal));
     });
     expect(await screen.findByText('Next.js')).toBeInTheDocument();
 

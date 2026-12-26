@@ -29,9 +29,13 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const { data: categories = [] } = useQuery({
+  const {
+    data: categories = [],
+    isLoadingError: categoriesFailed,
+    refetch: reloadCategories,
+  } = useQuery({
     queryKey: ['categories'],
-    queryFn: () => categoryService.getAll(),
+    queryFn: ({ signal }) => categoryService.getAll(signal),
     initialData: initialData?.categories,
     staleTime: 60_000,
   });
@@ -42,9 +46,12 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
     isLoading,
     isFetching,
     isPlaceholderData,
+    isLoadingError: tagsFailed,
+    refetch: reloadTags,
   } = useQuery({
     queryKey: ['tags', activeCategory, appliedKeyword],
-    queryFn: () => tagService.getAll(activeCategory ?? undefined, appliedKeyword || undefined),
+    queryFn: ({ signal }) =>
+      tagService.getAll(activeCategory ?? undefined, appliedKeyword || undefined, signal),
     initialData: isDefaultTagsQuery ? initialData?.tags : undefined,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -228,6 +235,11 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
               >
                 {t('category.all')}
               </button>
+              {categoriesFailed && (
+                <button type="button" className="text-sm underline shrink-0" onClick={() => reloadCategories()}>
+                  {t('common.retryCategories')}
+                </button>
+              )}
               {categories.map((category) => (
                 <div key={category.id} className="relative group/cat shrink-0">
                   <button
@@ -303,6 +315,12 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
                 <div className="h-3 w-4/5 bg-[var(--secondary)] rounded" />
               </div>
             ))}
+          </div>
+        ) : tagsFailed ? (
+          <div className="py-24 text-center" role="alert">
+            <button type="button" className="text-sm underline" onClick={() => reloadTags()}>
+              {t('common.retryTags')}
+            </button>
           </div>
         ) : tags.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">

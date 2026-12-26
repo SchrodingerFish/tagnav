@@ -104,6 +104,8 @@
     }
   },
   "common": {
+    "retryCategories": "Couldn’t load categories. Try again",
+    "retryTags": "Couldn’t load tags. Try again",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",

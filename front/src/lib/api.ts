@@ -102,7 +102,7 @@ api.interceptors.response.use(
       if (res.code === 200) {
         return res.data;
       }
-      if (res.code === 401) {
+      if (res.code === 401 && !isPublicAuthRequest(response.config.url)) {
         handleUnauthorized();
         return Promise.reject(new Error(res.message || 'Unauthorized'));
       }
@@ -113,6 +113,7 @@ api.interceptors.response.use(
     return response.data;
   },
   (error) => {
+    if (axios.isCancel(error)) return Promise.reject(error);
     const data = error.response?.data as Partial<ApiResponse<unknown>> | undefined;
     if (
       (error.response?.status === 401 || data?.code === 401) &&
@@ -151,7 +152,7 @@ export const adminService = {
 };
 
 export const tagService = {
-  getAll: (categoryId?: number, keyword?: string) => {
+  getAll: (categoryId?: number, keyword?: string, signal?: AbortSignal) => {
     const params = new URLSearchParams();
     if (categoryId !== undefined && categoryId !== null) {
       params.append('categoryId', categoryId.toString());
@@ -160,7 +161,7 @@ export const tagService = {
       params.append('keyword', keyword);
     }
     const query = params.toString();
-    return request.get<Tag[]>(query ? `/tags?${query}` : '/tags');
+    return request.get<Tag[]>(query ? `/tags?${query}` : '/tags', { signal });
   },
   create: (tag: TagPayload) => request.post<Tag>('/tags', tag),
   update: (id: number, tag: TagPayload) => request.put<Tag>(`/tags/${id}`, tag),
@@ -168,7 +169,7 @@ export const tagService = {
 };
 
 export const categoryService = {
-  getAll: () => request.get<Category[]>('/categories'),
+  getAll: (signal?: AbortSignal) => request.get<Category[]>('/categories', { signal }),
   create: (category: CategoryPayload) => request.post<Category>('/categories', category),
   delete: (id: number) => request.delete(`/categories/${id}`),
 };

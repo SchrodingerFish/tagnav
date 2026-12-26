@@ -104,6 +104,8 @@
     }
   },
   "common": {
+    "retryCategories": "カテゴリを読み込めませんでした。再試行",
+    "retryTags": "タグを読み込めませんでした。再試行",
     "cancel": "キャンセル",
     "save": "保存",
     "delete": "削除",
