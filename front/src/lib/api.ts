@@ -146,7 +146,7 @@ export const authService = {
 };
 
 export const adminService = {
-  listUsers: () => request.get<User[]>('/admin/users'),
+  listUsers: (signal?: AbortSignal) => request.get<User[]>('/admin/users', { signal }),
   updateRole: (id: number, role: UserRole) =>
     request.put<User>(`/admin/users/${id}/role`, { role }),
 };

@@ -13,56 +13,79 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export function UserManagementModal() {
-  const { user: currentUser } = useAuth();
+  const { user } = useAuth();
+  if (user?.role !== 'ADMIN') return null;
+  return <AdminUsersDialog key={user.id} currentUserId={user.id} />;
+}
+
+function AdminUsersDialog({ currentUserId }: { currentUserId: number }) {
   const [isOpen, setIsOpen] = useState(false);
   const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [updating, setUpdating] = useState(false);
+  const request = useRef<AbortController | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setStatus('loading');
     try {
-      setUsers(await adminService.listUsers());
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
+      const result = await adminService.listUsers(controller.signal);
+      if (controller.signal.aborted) return;
+      setUsers(result);
+      setStatus('ready');
+    } catch {
+      if (!controller.signal.aborted) setStatus('error');
     }
+  }, []);
+
+  const reset = useCallback(() => {
+    request.current?.abort();
+    request.current = null;
+    setIsOpen(false);
+    setUpdating(false);
+    setUsers([]);
   }, []);
 
   useEffect(() => {
     const handleOpen = () => {
+      if (request.current) return;
       setIsOpen(true);
-      loadUsers();
+      void loadUsers();
     };
     window.addEventListener(USER_EVENTS.openAdminUsers, handleOpen);
-    return () => window.removeEventListener(USER_EVENTS.openAdminUsers, handleOpen);
-  }, [loadUsers]);
+    window.addEventListener(AUTH_EVENTS.required, reset);
+    return () => {
+      window.removeEventListener(USER_EVENTS.openAdminUsers, handleOpen);
+      window.removeEventListener(AUTH_EVENTS.required, reset);
+    };
+  }, [loadUsers, reset]);
 
-  const handleClose = () => setIsOpen(false);
+  useEffect(() => () => request.current?.abort(), []);
 
+  const handleClose = () => {
+    if (!updating) reset();
+  };
   useEscapeKey(isOpen, handleClose);
   useFocusTrap(isOpen, dialogRef);
 
-  useEffect(() => {
-    const handleAuthRequired = () => setIsOpen(false);
-    window.addEventListener(AUTH_EVENTS.required, handleAuthRequired);
-    return () => window.removeEventListener(AUTH_EVENTS.required, handleAuthRequired);
-  }, []);
-
   const handleToggleRole = async (target: User) => {
+    const signal = request.current?.signal;
+    if (!signal || signal.aborted || updating || currentUserId === target.id) return;
     const nextRole = target.role === 'ADMIN' ? 'USER' : 'ADMIN';
-    setUpdatingId(target.id);
+    setUpdating(true);
     try {
       const updated = await adminService.updateRole(target.id, nextRole);
+      if (signal.aborted) return;
       setUsers((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       toast.success(t('admin.roleUpdated'));
     } catch (error) {
-      console.error(error);
+      if (!signal.aborted) console.error(error);
     } finally {
-      setUpdatingId(null);
+      if (!signal.aborted) setUpdating(false);
     }
   };
 
@@ -87,6 +110,7 @@ export function UserManagementModal() {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
+            aria-busy={updating || status === 'loading'}
             aria-labelledby="admin-users-modal-title"
           >
             <div className="flex items-center justify-between mb-4">
@@ -98,6 +122,7 @@ export function UserManagementModal() {
                 <p className="text-sm text-[var(--muted)] mt-1">{t('admin.subtitle')}</p>
               </div>
               <button
+                disabled={updating}
                 onClick={handleClose}
                 aria-label={t('common.close')}
                 className="p-2 hover:bg-[var(--secondary)] rounded-full text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
@@ -107,15 +132,21 @@ export function UserManagementModal() {
             </div>
 
             <div className="overflow-y-auto space-y-2 pr-1">
-              {loading ? (
+              {status === 'loading' ? (
                 <div className="flex justify-center py-10">
                   <div className="animate-spin rounded-full h-7 w-7 border-b-2 border-[var(--primary)]" />
+                </div>
+              ) : status === 'error' ? (
+                <div role="alert" className="text-center py-8">
+                  <button type="button" className="text-sm underline" onClick={loadUsers}>
+                    {t('admin.retryUsers')}
+                  </button>
                 </div>
               ) : users.length === 0 ? (
                 <p className="text-sm text-[var(--muted)] text-center py-8">{t('admin.empty')}</p>
               ) : (
                 users.map((item) => {
-                  const isSelf = currentUser?.id === item.id;
+                  const isSelf = currentUserId === item.id;
                   return (
                     <div
                       key={item.id}
@@ -144,7 +175,7 @@ export function UserManagementModal() {
                       </div>
                       <button
                         onClick={() => handleToggleRole(item)}
-                        disabled={isSelf || updatingId === item.id}
+                        disabled={isSelf || updating}
                         className="shrink-0 px-3 py-2 rounded-xl text-sm font-medium bg-[var(--card-bg)] border border-[var(--border-color)] text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {item.role === 'ADMIN' ? t('admin.makeUser') : t('admin.makeAdmin')}

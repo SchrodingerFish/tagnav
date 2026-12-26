@@ -48,6 +48,7 @@
     "title": "用户管理",
     "subtitle": "管理所有用户的角色权限",
     "empty": "暂无用户",
+    "retryUsers": "用户列表加载失败，点击重试",
     "roleAdmin": "管理员",
     "roleUser": "普通用户",
     "makeAdmin": "设为管理员",

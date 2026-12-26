@@ -48,6 +48,7 @@
     "title": "User Management",
     "subtitle": "Manage roles and permissions for all users",
     "empty": "No users yet",
+    "retryUsers": "Could not load users. Try again",
     "roleAdmin": "Administrator",
     "roleUser": "User",
     "makeAdmin": "Make admin",
