@@ -56,6 +56,8 @@
     "roleUpdated": "ロールを更新しました"
   },
   "search": {
+    "engine": "検索エンジン",
+    "tags": "タグ",
     "placeholder": {
       "tags": "タグを検索...",
       "google": "Googleで検索...",

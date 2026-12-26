@@ -1,6 +1,7 @@
 'use client';
 
 import { CategoryModal } from '@/components/CategoryModal';
+import { SearchBar } from '@/components/SearchBar';
 import { TagCard } from '@/components/TagCard';
 import { TagModal } from '@/components/TagModal';
 import { categoryService, tagService } from '@/lib/api';
@@ -8,7 +9,7 @@ import type { Category, Tag } from '@/lib/api';
 import { modal } from '@/lib/modal';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookmarkX, SearchX, X } from 'lucide-react';
+import { BookmarkX, SearchX } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,8 +24,6 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tagToEdit, setTagToEdit] = useState<Tag | undefined>(undefined);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [searchEngine, setSearchEngine] = useState('tags');
-  const [searchQuery, setSearchQuery] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -118,114 +117,19 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
     );
   };
 
-  const handleSearch = () => {
-    const query = searchQuery.trim();
-    if (!query) {
-      setAppliedKeyword('');
-      return;
-    }
-
-    if (searchEngine === 'tags') {
-      setAppliedKeyword(query);
-      return;
-    }
-
-    const searchUrls: Record<string, string> = {
-      google: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
-      baidu: `https://www.baidu.com/s?wd=${encodeURIComponent(query)}`,
-      duckduckgo: `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
-    };
-
-    const url = searchUrls[searchEngine];
-    if (url) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-  };
-
-  const handleQueryChange = (value: string) => {
-    setSearchQuery(value);
-    if (value.trim() === '' && appliedKeyword !== '') {
-      setAppliedKeyword('');
-    }
-  };
-
-  const handleClearSearch = () => {
-    setSearchQuery('');
-    setAppliedKeyword('');
-  };
-
   return (
     <main className="min-h-screen pt-24 pb-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         
         {/* Sticky Header Section */}
         <div className="sticky top-16 z-40 bg-[var(--background)]/80 backdrop-blur-md py-2 sm:py-4 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 mb-4 sm:mb-6 transition-all duration-300">
-          {/* Search Bar - Centered */}
-          <div className="flex justify-center mb-4 sm:mb-6">
-            <div className="relative w-full max-w-2xl group">
-              <div className="flex items-center bg-[var(--card-bg)] border border-[var(--border-color)] rounded-2xl shadow-sm transition-all duration-300 group-hover:shadow-md group-hover:border-[var(--primary)]/30 overflow-hidden">
-                {/* Search Engine Selector */}
-                <div className="relative">
-                  <select
-                    value={searchEngine}
-                    onChange={(e) => setSearchEngine(e.target.value)}
-                    className="appearance-none pl-4 pr-8 py-3.5 bg-transparent border-none outline-none text-sm font-medium text-[var(--foreground)] cursor-pointer hover:bg-[var(--secondary)]/50 transition-colors"
-                  >
-                    <option value="tags" className="bg-[var(--card-bg)] text-[var(--foreground)]">Tags</option>
-                    <option value="google" className="bg-[var(--card-bg)] text-[var(--foreground)]">Google</option>
-                    <option value="baidu" className="bg-[var(--card-bg)] text-[var(--foreground)]">Baidu</option>
-                    <option value="duckduckgo" className="bg-[var(--card-bg)] text-[var(--foreground)]">DuckDuckGo</option>
-                  </select>
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <svg className="w-3 h-3 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                  </div>
-                </div>
-                
-                <div className="w-px h-6 bg-[var(--border-color)] mx-1"></div>
-                
-                {/* Search Input */}
-                <input
-                  type="text"
-                  maxLength={100}
-                  placeholder={t(`search.placeholder.${searchEngine}`, { defaultValue: t('search.placeholder.tags') })}
-                  value={searchQuery}
-                  onChange={(e) => handleQueryChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleSearch();
-                    }
-                  }}
-                  className="flex-1 px-4 py-3.5 bg-transparent border-none outline-none text-sm text-[var(--foreground)] placeholder-[var(--muted)] min-w-0"
-                />
-                
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={handleClearSearch}
-                    aria-label={t('common.clear')}
-                    title={t('common.clear')}
-                    className="shrink-0 p-2 mr-1 rounded-full text-[var(--muted)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-
-                {/* Search Button */}
-                <button
-                  type="button"
-                  onClick={handleSearch}
-                  className="shrink-0 px-4 sm:px-6 py-3.5 text-[var(--primary)] hover:bg-[var(--primary)]/10 font-medium text-sm transition-colors"
-                >
-                  {t('search.button')}
-                </button>
-              </div>
-            </div>
-          </div>
+          <SearchBar onSearch={setAppliedKeyword} />
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
             {/* Category Filter */}
             <div className="flex items-center gap-3 overflow-x-auto scrollbar-hide w-[calc(100%+2rem)] sm:w-auto sm:flex-1 -mx-4 px-5 py-2 sm:mx-0 sm:px-2 sm:py-2">
               <button
+                aria-pressed={activeCategory === null}
                 onClick={() => setActiveCategory(null)}
                 className={`shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
                   activeCategory === null
@@ -243,6 +147,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
               {categories.map((category) => (
                 <div key={category.id} className="relative group/cat shrink-0">
                   <button
+                    aria-pressed={activeCategory === category.id}
                     onClick={() => setActiveCategory(category.id)}
                     className={`px-4 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
                       activeCategory === category.id
@@ -258,7 +163,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
                         e.stopPropagation();
                         handleDeleteCategory(category.id);
                       }}
-                      className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full opacity-100 lg:opacity-0 lg:group-hover/cat:opacity-100 transition-all flex items-center justify-center text-xs shadow-sm hover:scale-110 z-10"
+                      className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full opacity-100 lg:opacity-0 lg:group-hover/cat:opacity-100 lg:focus-visible:opacity-100 transition-all flex items-center justify-center text-xs shadow-sm hover:scale-110 z-10"
                       title={t('common.delete')}
                       aria-label={`${t('common.delete')} ${category.name}`}
                     >

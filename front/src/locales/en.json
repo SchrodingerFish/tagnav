@@ -56,6 +56,8 @@
     "roleUpdated": "Role updated"
   },
   "search": {
+    "engine": "Search engine",
+    "tags": "Tags",
     "placeholder": {
       "tags": "Search your tags...",
       "google": "Search with Google...",
