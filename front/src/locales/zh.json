@@ -71,7 +71,7 @@
     "all": "全部",
     "uncategorized": "未分类",
     "new": "新建分类",
-    "deleteConfirm": "确定要删除这个分类吗？该分类下的所有标签将保留但变为未分类。",
+    "deleteConfirm": "确定要删除分类“{{name}}”吗？该分类下的所有标签将保留并移至未分类。",
     "deleteSuccess": "分类删除成功",
     "deleteError": "删除分类失败，可能是默认分类或受保护。",
     "modal": {
@@ -87,7 +87,7 @@
   "tag": {
     "edit": "编辑标签",
     "new": "新建标签",
-    "deleteConfirm": "确定要删除这个标签吗？",
+    "deleteConfirm": "确定要删除标签“{{name}}”吗？",
     "delete": "删除",
     "empty": "还没有标签，点击“新建标签”添加第一个吧",
     "emptySearch": "没有找到匹配的标签",
@@ -118,6 +118,7 @@
     "successTitle": "成功",
     "warningTitle": "提示",
     "infoTitle": "信息",
+    "actionFailed": "操作失败，请重试。",
     "confirm": "确认",
     "close": "关闭",
     "more": "更多",

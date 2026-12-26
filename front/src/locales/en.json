@@ -71,7 +71,7 @@
     "all": "All",
     "uncategorized": "Uncategorized",
     "new": "New Category",
-    "deleteConfirm": "Are you sure you want to delete this category? All tags in this category will remain but become uncategorized.",
+    "deleteConfirm": "Delete the category “{{name}}”? Its tags will be kept and marked as uncategorized.",
     "deleteSuccess": "Category deleted successfully",
     "deleteError": "Failed to delete category. It might be the default category or protected.",
     "modal": {
@@ -87,7 +87,7 @@
   "tag": {
     "edit": "Edit Tag",
     "new": "New Tag",
-    "deleteConfirm": "Are you sure you want to delete this tag?",
+    "deleteConfirm": "Delete the tag “{{name}}”?",
     "delete": "Delete",
     "empty": "No tags yet. Click \"New Tag\" to add your first one.",
     "emptySearch": "No matching tags found",
@@ -118,6 +118,7 @@
     "successTitle": "Success",
     "warningTitle": "Warning",
     "infoTitle": "Information",
+    "actionFailed": "The action failed. Please try again.",
     "confirm": "Confirm",
     "close": "Close",
     "more": "More",

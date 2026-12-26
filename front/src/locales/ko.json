@@ -71,7 +71,7 @@
     "all": "전체",
     "uncategorized": "미분류",
     "new": "새 카테고리",
-    "deleteConfirm": "이 카테고리를 삭제하시겠습니까? 이 카테고리의 모든 태그는 유지되지만 분류되지 않음 상태가 됩니다.",
+    "deleteConfirm": "“{{name}}” 카테고리를 삭제하시겠습니까? 이 카테고리의 태그는 모두 미분류로 유지됩니다.",
     "deleteSuccess": "카테고리가 삭제되었습니다",
     "deleteError": "카테고리 삭제 실패. 기본 카테고리이거나 보호된 카테고리일 수 있습니다.",
     "modal": {
@@ -87,7 +87,7 @@
   "tag": {
     "edit": "태그 편집",
     "new": "새 태그",
-    "deleteConfirm": "이 태그를 삭제하시겠습니까?",
+    "deleteConfirm": "“{{name}}” 태그를 삭제하시겠습니까?",
     "delete": "삭제",
     "empty": "아직 태그가 없습니다. '새 태그'를 눌러 추가하세요",
     "emptySearch": "일치하는 태그를 찾을 수 없습니다",
@@ -118,6 +118,7 @@
     "successTitle": "성공",
     "warningTitle": "경고",
     "infoTitle": "정보",
+    "actionFailed": "작업에 실패했습니다. 다시 시도해 주세요.",
     "confirm": "확인",
     "close": "닫기",
     "more": "더보기",

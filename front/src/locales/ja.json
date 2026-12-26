@@ -71,7 +71,7 @@
     "all": "すべて",
     "uncategorized": "未分類",
     "new": "新規カテゴリ",
-    "deleteConfirm": "このカテゴリを削除してもよろしいですか？このカテゴリ内のすべてのタグは保持されますが、未分類になります。",
+    "deleteConfirm": "カテゴリ「{{name}}」を削除しますか？このカテゴリのタグはすべて未分類として残ります。",
     "deleteSuccess": "カテゴリを削除しました",
     "deleteError": "カテゴリの削除に失敗しました。デフォルトカテゴリまたは保護されている可能性があります。",
     "modal": {
@@ -87,7 +87,7 @@
   "tag": {
     "edit": "タグ編集",
     "new": "新規タグ",
-    "deleteConfirm": "このタグを削除してもよろしいですか？",
+    "deleteConfirm": "タグ「{{name}}」を削除しますか？",
     "delete": "削除",
     "empty": "タグがまだありません。「新規タグ」から追加してください",
     "emptySearch": "一致するタグが見つかりません",
@@ -118,6 +118,7 @@
     "successTitle": "成功",
     "warningTitle": "警告",
     "infoTitle": "情報",
+    "actionFailed": "操作に失敗しました。もう一度お試しください。",
     "confirm": "確認",
     "close": "閉じる",
     "more": "その他",

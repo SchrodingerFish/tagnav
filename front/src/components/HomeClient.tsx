@@ -75,15 +75,11 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
   const handleDeleteTag = useCallback(
     (tag: Tag) => {
       modal.confirm(
-        t('tag.deleteConfirm'),
+        t('tag.deleteConfirm', { name: tag.title }),
         async () => {
-          try {
-            await tagService.delete(tag.id);
-            toast.success(t('common.deleteSuccess'));
-            await invalidateTags();
-          } catch (error) {
-            console.error('Failed to delete tag:', error);
-          }
+          await tagService.delete(tag.id);
+          toast.success(t('common.deleteSuccess'));
+          void invalidateTags();
         },
         undefined,
         undefined,
@@ -93,23 +89,15 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
     [t, invalidateTags]
   );
 
-  const handleDeleteCategory = (categoryId: number) => {
+  const handleDeleteCategory = (category: Category) => {
     modal.confirm(
-      t('category.deleteConfirm'),
+      t('category.deleteConfirm', { name: category.name }),
       async () => {
-        try {
-          await categoryService.delete(categoryId);
-          if (activeCategory === categoryId) {
-            setActiveCategory(null);
-          }
-          toast.success(t('category.deleteSuccess'));
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: ['categories'] }),
-            queryClient.invalidateQueries({ queryKey: ['tags'] }),
-          ]);
-        } catch (error) {
-          console.error('Failed to delete category:', error);
-        }
+        await categoryService.delete(category.id);
+        setActiveCategory((current) => current === category.id ? null : current);
+        toast.success(t('category.deleteSuccess'));
+        void queryClient.invalidateQueries({ queryKey: ['categories'] });
+        void invalidateTags();
       },
       undefined,
       undefined,
@@ -161,7 +149,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteCategory(category.id);
+                        handleDeleteCategory(category);
                       }}
                       className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full opacity-100 lg:opacity-0 lg:group-hover/cat:opacity-100 lg:focus-visible:opacity-100 transition-all flex items-center justify-center text-xs shadow-sm hover:scale-110 z-10"
                       title={t('common.delete')}

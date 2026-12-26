@@ -4,7 +4,7 @@ export interface ConfirmModalDetail {
   message: string;
   title?: string;
   variant: ConfirmVariant;
-  onConfirm?: () => void;
+  onConfirm?: () => void | Promise<void>;
   onCancel?: () => void;
 }
 
@@ -17,7 +17,7 @@ function dispatchModal(detail: ConfirmModalDetail) {
 export const modal = {
   confirm: (
     message: string,
-    onConfirm: () => void,
+    onConfirm: () => void | Promise<void>,
     onCancel?: () => void,
     title?: string,
     variant: ConfirmVariant = 'warning'
