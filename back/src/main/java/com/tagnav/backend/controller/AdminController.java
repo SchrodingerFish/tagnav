@@ -24,19 +24,18 @@ public class AdminController {
 
     @GetMapping
     public Result<List<UserResponse>> listUsers(
-            @RequestAttribute(SessionAuthFilter.ATTR_USER_ROLE) String role) {
-        requireAdmin(role);
+            @RequestAttribute(SessionAuthFilter.ATTR_USER) UserResponse user) {
+        requireAdmin(user.role());
         return Result.success(authService.listUsers());
     }
 
     @PutMapping("/{id}/role")
     public Result<UserResponse> updateRole(
-            @RequestAttribute(SessionAuthFilter.ATTR_USER_ID) Long userId,
-            @RequestAttribute(SessionAuthFilter.ATTR_USER_ROLE) String role,
+            @RequestAttribute(SessionAuthFilter.ATTR_USER) UserResponse user,
             @PathVariable Long id,
             @Valid @RequestBody UpdateRoleRequest request) {
-        requireAdmin(role);
-        return Result.success(authService.updateRole(userId, id, request.role()));
+        requireAdmin(user.role());
+        return Result.success(authService.updateRole(user.id(), id, request.role()));
     }
 
     private void requireAdmin(String role) {

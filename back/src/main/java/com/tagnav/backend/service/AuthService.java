@@ -93,10 +93,6 @@ public class AuthService {
         }
     }
 
-    public UserResponse getUser(Long userId) {
-        return UserResponse.from(requireUser(userMapper.findById(userId)));
-    }
-
     @Transactional
     public UserResponse updateProfile(Long userId, String currentRawToken, UpdateProfileRequest request) {
         User changes = profileFields(userId, request.username(), request.email(), request.phone());

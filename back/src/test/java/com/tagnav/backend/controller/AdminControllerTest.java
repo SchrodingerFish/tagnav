@@ -26,6 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class AdminControllerTest {
 
+    private static final UserResponse ADMIN = new UserResponse(1L, "alice", null, null, "ADMIN", null, null);
+    private static final UserResponse MEMBER = new UserResponse(2L, "bob", null, null, "USER", null, null);
+
     @Mock
     private AuthService authService;
 
@@ -45,8 +48,7 @@ class AdminControllerTest {
     @Test
     void nonAdminIsForbidden() throws Exception {
         mockMvc.perform(get("/api/admin/users")
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ID, 2L)
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ROLE, "USER"))
+                        .requestAttr(SessionAuthFilter.ATTR_USER, MEMBER))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(403));
     }
@@ -57,8 +59,7 @@ class AdminControllerTest {
                 new UserResponse(1L, "alice", "alice@example.com", null, "ADMIN", null, null)));
 
         mockMvc.perform(get("/api/admin/users")
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ID, 1L)
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ROLE, "ADMIN"))
+                        .requestAttr(SessionAuthFilter.ATTR_USER, ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].username").value("alice"));
     }
@@ -69,8 +70,7 @@ class AdminControllerTest {
                 .thenReturn(new UserResponse(2L, "bob", null, null, "ADMIN", null, null));
 
         mockMvc.perform(put("/api/admin/users/2/role")
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ID, 1L)
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ROLE, "ADMIN")
+                        .requestAttr(SessionAuthFilter.ATTR_USER, ADMIN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new java.util.HashMap<>(java.util.Map.of("role", "ADMIN")))))
                 .andExpect(status().isOk())

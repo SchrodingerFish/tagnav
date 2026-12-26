@@ -9,7 +9,6 @@ import com.tagnav.backend.dto.UpdateProfileRequest;
 import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.service.AuthService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -33,23 +32,21 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public Result<Void> logout(
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
-        authService.logout(SessionAuthFilter.extractBearerToken(authorization));
+    public Result<Void> logout(@RequestAttribute(SessionAuthFilter.ATTR_TOKEN) String currentToken) {
+        authService.logout(currentToken);
         return Result.success();
     }
 
     @GetMapping("/me")
-    public Result<UserResponse> me(
-            @RequestAttribute(SessionAuthFilter.ATTR_USER_ID) Long userId) {
-        return Result.success(authService.getUser(userId));
+    public Result<UserResponse> me(@RequestAttribute(SessionAuthFilter.ATTR_USER) UserResponse user) {
+        return Result.success(user);
     }
 
     @PutMapping("/profile")
     public Result<UserResponse> updateProfile(
-            @RequestAttribute(SessionAuthFilter.ATTR_USER_ID) Long userId,
+            @RequestAttribute(SessionAuthFilter.ATTR_USER) UserResponse user,
             @RequestAttribute(SessionAuthFilter.ATTR_TOKEN) String currentToken,
             @Valid @RequestBody UpdateProfileRequest request) {
-        return Result.success(authService.updateProfile(userId, currentToken, request));
+        return Result.success(authService.updateProfile(user.id(), currentToken, request));
     }
 }

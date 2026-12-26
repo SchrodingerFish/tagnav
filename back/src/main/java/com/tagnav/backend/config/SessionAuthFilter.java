@@ -3,6 +3,7 @@ package com.tagnav.backend.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.common.Result;
+import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.entity.User;
 import com.tagnav.backend.service.AuthService;
 import jakarta.servlet.FilterChain;
@@ -20,8 +21,7 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class SessionAuthFilter extends OncePerRequestFilter {
 
-    public static final String ATTR_USER_ID = "currentUserId";
-    public static final String ATTR_USER_ROLE = "currentUserRole";
+    public static final String ATTR_USER = "currentUser";
     public static final String ATTR_TOKEN = "currentToken";
 
     private static final String BEARER_PREFIX = "Bearer ";
@@ -36,7 +36,7 @@ public class SessionAuthFilter extends OncePerRequestFilter {
         this.objectMapper = objectMapper;
     }
 
-    public static String extractBearerToken(String header) {
+    private static String extractBearerToken(String header) {
         if (header == null || !header.startsWith(BEARER_PREFIX)) {
             return null;
         }
@@ -69,8 +69,7 @@ public class SessionAuthFilter extends OncePerRequestFilter {
                     Result.error(ErrorCode.UNAUTHORIZED.getCode(), ErrorCode.UNAUTHORIZED.getMessage())));
             return;
         }
-        request.setAttribute(ATTR_USER_ID, user.getId());
-        request.setAttribute(ATTR_USER_ROLE, user.getRole());
+        request.setAttribute(ATTR_USER, UserResponse.from(user));
         request.setAttribute(ATTR_TOKEN, rawToken);
         filterChain.doFilter(request, response);
     }

@@ -2,6 +2,7 @@ package com.tagnav.backend.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tagnav.backend.controller.TagController;
+import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.entity.User;
 import com.tagnav.backend.service.AuthService;
 import com.tagnav.backend.service.TagService;
@@ -72,8 +73,7 @@ class SessionAuthFilterTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(request -> {
-                    assertEquals(7L, request.getRequest().getAttribute(SessionAuthFilter.ATTR_USER_ID));
-                    assertEquals("USER", request.getRequest().getAttribute(SessionAuthFilter.ATTR_USER_ROLE));
+                    assertEquals(UserResponse.from(user), request.getRequest().getAttribute(SessionAuthFilter.ATTR_USER));
                     assertEquals("valid-token", request.getRequest().getAttribute(SessionAuthFilter.ATTR_TOKEN));
                 });
     }

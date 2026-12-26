@@ -7,6 +7,7 @@ import com.tagnav.backend.dto.AuthResponse;
 import com.tagnav.backend.dto.LoginRequest;
 import com.tagnav.backend.dto.RegisterRequest;
 import com.tagnav.backend.dto.UserResponse;
+import com.tagnav.backend.entity.User;
 import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.exception.GlobalExceptionHandler;
 import com.tagnav.backend.service.AuthService;
@@ -22,6 +23,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,6 +44,7 @@ class AuthControllerTest {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
+                .addFilters(new SessionAuthFilter(authService, objectMapper))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .build();
@@ -116,19 +119,28 @@ class AuthControllerTest {
     }
 
     @Test
-    void meReturnsAuthenticatedUser() throws Exception {
-        when(authService.getUser(1L))
-                .thenReturn(new UserResponse(1L, "alice", "alice@example.com", null, "USER", null, null));
+    void meReusesOnlyPublicFieldsFromAuthentication() throws Exception {
+        User user = new User();
+        user.setId(1L);
+        user.setUsername("alice");
+        user.setEmail("alice@example.com");
+        user.setRole("USER");
+        user.setPasswordHash("private");
+        when(authService.authenticate("raw-token")).thenReturn(user);
 
         mockMvc.perform(get("/api/auth/me")
-                        .requestAttr(SessionAuthFilter.ATTR_USER_ID, 1L))
+                        .header("Authorization", "Bearer raw-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.username").value("alice"))
-                .andExpect(jsonPath("$.data.email").value("alice@example.com"));
+                .andExpect(jsonPath("$.data.email").value("alice@example.com"))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+        verify(authService).authenticate("raw-token");
+        verifyNoMoreInteractions(authService);
     }
 
     @Test
     void logoutPassesBearerTokenToService() throws Exception {
+        when(authService.authenticate("raw-token")).thenReturn(new User());
         mockMvc.perform(post("/api/auth/logout")
                         .header("Authorization", "Bearer raw-token"))
                 .andExpect(status().isOk());
