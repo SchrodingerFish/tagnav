@@ -86,6 +86,7 @@ describe('Navbar', () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('menuitem', { name: 'profile.title' }));
     expect(openProfile).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('menuitem', { name: 'auth.logout' }));

@@ -16,10 +16,15 @@ export const TagCard = memo(function TagCard({ tag, category, onDelete, onEdit }
   const { title, description, url, icon } = tag;
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const { t } = useTranslation();
 
   useClickOutside(showMenu, menuRef, () => setShowMenu(false));
-  useEscapeKey(showMenu, () => setShowMenu(false));
+  const closeMenu = () => {
+    setShowMenu(false);
+    triggerRef.current?.focus();
+  };
+  useEscapeKey(showMenu, closeMenu);
 
   const handleVisit = () => {
     if (!isSafeHttpUrl(url)) return;
@@ -50,10 +55,11 @@ export const TagCard = memo(function TagCard({ tag, category, onDelete, onEdit }
               e.stopPropagation();
               setShowMenu(!showMenu);
             }}
+            ref={triggerRef}
             aria-haspopup="menu"
             aria-expanded={showMenu}
             aria-label={t('common.more')}
-            className="p-2 hover:bg-[var(--secondary)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--foreground)] opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+            className="p-2 hover:bg-[var(--secondary)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--foreground)] opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>
@@ -64,8 +70,8 @@ export const TagCard = memo(function TagCard({ tag, category, onDelete, onEdit }
                 role="menuitem"
                 onClick={(e) => {
                   e.stopPropagation();
+                  closeMenu();
                   onEdit(tag);
-                  setShowMenu(false);
                 }}
                 className="w-full px-4 py-2.5 text-left text-sm text-[var(--foreground)] hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
               >
@@ -76,8 +82,8 @@ export const TagCard = memo(function TagCard({ tag, category, onDelete, onEdit }
                 role="menuitem"
                 onClick={(e) => {
                   e.stopPropagation();
+                  closeMenu();
                   onDelete(tag);
-                  setShowMenu(false);
                 }}
                 className="w-full px-4 py-2.5 text-left text-sm text-red-500 hover:bg-[var(--secondary)] flex items-center gap-2 transition-colors"
               >

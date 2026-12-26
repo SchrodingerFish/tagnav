@@ -32,6 +32,7 @@ describe('CategoryModal', () => {
 
     render(<CategoryModal isOpen onClose={onClose} onSuccess={onSuccess} />);
 
+    expect(screen.getByPlaceholderText('category.modal.namePlaceholder')).toHaveFocus();
     await user.type(screen.getByPlaceholderText('category.modal.namePlaceholder'), '  Tools  ');
     const sortInput = screen.getByPlaceholderText('category.modal.sortPlaceholder');
     await user.clear(sortInput);

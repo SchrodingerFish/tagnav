@@ -122,7 +122,7 @@ export function ProfileModal() {
                 <input
                   type="text"
                   required
-                  autoFocus
+                  data-initial-focus
                   minLength={3}
                   maxLength={30}
                   pattern="[A-Za-z0-9_]{3,30}"

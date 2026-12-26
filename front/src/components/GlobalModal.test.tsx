@@ -18,7 +18,8 @@ describe('GlobalModal', () => {
     });
 
     expect(screen.getByText('Delete tag?')).toBeInTheDocument();
-    expect(screen.getByText('Custom title')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: 'Custom title' })).toHaveAccessibleDescription('Delete tag?');
+    expect(screen.getByRole('button', { name: 'common.cancel' })).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
@@ -54,13 +55,15 @@ describe('GlobalModal', () => {
 
   it('closes via Escape key', () => {
     const onCancel = vi.fn();
-    render(<GlobalModal />);
-
+    render(<><button>Open</button><GlobalModal /></>);
+    const opener = screen.getByText('Open');
+    opener.focus();
     act(() => {
       modal.confirm('Delete tag?', vi.fn(), onCancel);
     });
 
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(opener).toHaveFocus();
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

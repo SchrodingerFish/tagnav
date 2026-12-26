@@ -132,7 +132,7 @@ export function TagModal({
                 <input
                   type="text"
                   required
-                  autoFocus
+                  data-initial-focus
                   maxLength={255}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}

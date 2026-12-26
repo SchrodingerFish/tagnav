@@ -41,13 +41,18 @@ export function Navbar() {
   const [isUserOpen, setIsUserOpen] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const userTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeUserMenu = () => {
+    setIsUserOpen(false);
+    userTriggerRef.current?.focus();
+  };
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
 
   useClickOutside(isLangOpen, langMenuRef, () => setIsLangOpen(false));
   useEscapeKey(isLangOpen, () => setIsLangOpen(false));
   useClickOutside(isUserOpen, userMenuRef, () => setIsUserOpen(false));
-  useEscapeKey(isUserOpen, () => setIsUserOpen(false));
+  useEscapeKey(isUserOpen, closeUserMenu);
 
   useEffect(() => {
     const syncLang = (lng: string) => {
@@ -120,6 +125,7 @@ export function Navbar() {
             {user && (
               <div className="relative" ref={userMenuRef}>
                 <button
+                  ref={userTriggerRef}
                   onClick={() => setIsUserOpen(!isUserOpen)}
                   aria-haspopup="menu"
                   aria-expanded={isUserOpen}
@@ -148,7 +154,7 @@ export function Navbar() {
                   <button
                     role="menuitem"
                     onClick={() => {
-                      setIsUserOpen(false);
+                      closeUserMenu();
                       openProfileDialog();
                     }}
                     className="w-full px-4 py-2.5 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)] flex items-center gap-2 transition-colors"
@@ -160,7 +166,7 @@ export function Navbar() {
                     <button
                       role="menuitem"
                       onClick={() => {
-                        setIsUserOpen(false);
+                        closeUserMenu();
                         openAdminUsersDialog();
                       }}
                       className="w-full px-4 py-2.5 text-left text-sm hover:bg-[var(--secondary)] text-[var(--foreground)] flex items-center gap-2 transition-colors"

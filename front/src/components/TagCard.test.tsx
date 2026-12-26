@@ -49,6 +49,7 @@ describe('TagCard', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'common.edit' }));
 
     expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'common.more' })).toHaveFocus();
     expect(onEdit).toHaveBeenCalledWith(baseProps.tag);
     expect(openSpy).not.toHaveBeenCalled();
   });

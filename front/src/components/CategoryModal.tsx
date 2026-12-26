@@ -91,7 +91,7 @@ export function CategoryModal({ isOpen, onClose, onSuccess }: CategoryModalProps
                 <input
                   type="text"
                   required
-                  autoFocus
+                  data-initial-focus
                   maxLength={255}
                   value={name}
                   onChange={(e) => setName(e.target.value)}

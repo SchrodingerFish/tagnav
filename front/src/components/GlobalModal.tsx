@@ -59,10 +59,12 @@ export function GlobalModal() {
             onClick={(e) => e.stopPropagation()}
             role="alertdialog"
             aria-modal="true"
+            aria-labelledby="confirm-title"
+            aria-describedby="confirm-message"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-color)] bg-[var(--secondary)]/30">
-              <h3 className="text-lg font-semibold flex items-center gap-2 text-[var(--foreground)]">
+              <h3 id="confirm-title" className="text-lg font-semibold flex items-center gap-2 text-[var(--foreground)]">
                 {isDanger ? (
                   <ShieldAlert className="w-6 h-6 text-red-500" />
                 ) : (
@@ -74,7 +76,7 @@ export function GlobalModal() {
 
             {/* Content */}
             <div className="p-6 max-h-[60vh] overflow-y-auto">
-              <p className="text-[var(--foreground)] text-sm leading-relaxed whitespace-pre-wrap break-words">
+              <p id="confirm-message" className="text-[var(--foreground)] text-sm leading-relaxed whitespace-pre-wrap break-words">
                 {config.message}
               </p>
             </div>
@@ -82,6 +84,7 @@ export function GlobalModal() {
             {/* Footer */}
             <div className="px-6 py-4 bg-[var(--secondary)]/10 flex justify-end gap-3">
               <button
+                data-initial-focus
                 onClick={handleClose}
                 className="px-4 py-2 bg-[var(--secondary)] text-[var(--foreground)] text-sm font-medium rounded-xl hover:bg-[var(--secondary)]/80 transition-colors shadow-sm active:scale-95"
               >
