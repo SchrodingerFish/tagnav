@@ -4,9 +4,14 @@ import { AuthScreen } from '@/components/AuthScreen';
 import { useAuth } from '@/components/AuthProvider';
 import { HomeClient } from '@/components/HomeClient';
 import type { InitialData } from '@/components/HomeClient';
+import { subscribeAuthToken } from '@/lib/auth';
+import { useEffect, useState } from 'react';
 
 export function HomeShell({ initialData }: { initialData: InitialData | null }) {
   const { user, loading } = useAuth();
+  // The page survives logout. Its server data belongs only to the original session.
+  const [seed, setSeed] = useState(initialData);
+  useEffect(() => subscribeAuthToken(() => setSeed(null)), []);
 
   if (loading) {
     return (
@@ -20,5 +25,5 @@ export function HomeShell({ initialData }: { initialData: InitialData | null }) 
     return <AuthScreen />;
   }
 
-  return <HomeClient initialData={initialData} />;
+  return <HomeClient key={user.id} initialData={seed} />;
 }

@@ -55,10 +55,17 @@ export function subscribeAuthToken(callback: () => void) {
   if (typeof window === 'undefined') {
     return () => {};
   }
-  window.addEventListener(TOKEN_CHANGED_EVENT, callback);
-  window.addEventListener('storage', callback);
+  let previous = getAuthToken();
+  const handleChange = () => {
+    const current = getAuthToken();
+    if (previous === current) return;
+    previous = current;
+    callback();
+  };
+  window.addEventListener(TOKEN_CHANGED_EVENT, handleChange);
+  window.addEventListener('storage', handleChange);
   return () => {
-    window.removeEventListener(TOKEN_CHANGED_EVENT, callback);
-    window.removeEventListener('storage', callback);
+    window.removeEventListener(TOKEN_CHANGED_EVENT, handleChange);
+    window.removeEventListener('storage', handleChange);
   };
 }
