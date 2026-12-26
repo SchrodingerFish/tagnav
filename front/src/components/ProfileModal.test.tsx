@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ProfileModal } from './ProfileModal';
@@ -77,5 +77,48 @@ describe('ProfileModal', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('profile.currentPasswordRequired');
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('protects the draft while saving and allows retry after failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let fail!: (error: Error) => void;
+    updateProfile.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }))
+      .mockResolvedValueOnce(undefined);
+    const user = userEvent.setup();
+    render(<ProfileModal />);
+    act(() => { window.dispatchEvent(new Event(USER_EVENTS.openProfile)); });
+    const name = screen.getByLabelText('profile.username');
+    expect(name).toHaveFocus();
+    await user.type(name, '2');
+    await user.click(screen.getByRole('button', { name: 'profile.save' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('aria-busy', 'true');
+    expect(name).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'common.close' })).toBeDisabled();
+    fireEvent.submit(dialog.querySelector('form')!);
+    await user.keyboard('{Escape}');
+    fireEvent.click(dialog.parentElement!);
+    expect(updateProfile).toHaveBeenCalledTimes(1);
+
+    await act(async () => fail(new Error('Save failed')));
+    expect(name).toHaveValue('alice2');
+    expect(name).toBeEnabled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'profile.save' }));
+    expect(updateProfile).toHaveBeenCalledTimes(2);
+    expect(toastSuccess).toHaveBeenCalledWith('profile.saved');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('resets discarded changes and password fields on a quick reopen', async () => {
+    const user = userEvent.setup();
+    render(<ProfileModal />);
+    act(() => { window.dispatchEvent(new Event(USER_EVENTS.openProfile)); });
+    await user.clear(screen.getByLabelText('profile.email'));
+    await user.type(screen.getByLabelText('profile.newPassword'), 'newpassword123');
+    await user.keyboard('{Escape}');
+    act(() => { window.dispatchEvent(new Event(USER_EVENTS.openProfile)); });
+    expect(screen.getByLabelText('profile.email')).toHaveValue('alice@example.com');
+    expect(screen.getByLabelText('profile.newPassword')).toHaveValue('');
   });
 });
