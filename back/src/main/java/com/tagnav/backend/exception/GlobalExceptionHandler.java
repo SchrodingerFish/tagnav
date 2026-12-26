@@ -71,6 +71,7 @@ public class GlobalExceptionHandler {
     private HttpStatus toHttpStatus(int code) {
         return switch (code) {
             case 400 -> HttpStatus.BAD_REQUEST;
+            case 401 -> HttpStatus.UNAUTHORIZED;
             case 403 -> HttpStatus.FORBIDDEN;
             case 404 -> HttpStatus.NOT_FOUND;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;

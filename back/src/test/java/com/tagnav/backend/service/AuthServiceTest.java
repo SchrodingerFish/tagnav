@@ -149,7 +149,7 @@ class AuthServiceTest {
         assertNotNull(response.token());
         assertEquals("alice", response.user().username());
         verify(sessionMapper).insert(any(UserSession.class));
-        verify(sessionMapper).deleteExpired(any(LocalDateTime.class));
+        verify(sessionMapper, never()).deleteExpired(any(LocalDateTime.class));
     }
 
     @Test

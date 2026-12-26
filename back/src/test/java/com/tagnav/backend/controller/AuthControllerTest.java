@@ -1,11 +1,13 @@
 package com.tagnav.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.config.SessionAuthFilter;
 import com.tagnav.backend.dto.AuthResponse;
 import com.tagnav.backend.dto.LoginRequest;
 import com.tagnav.backend.dto.RegisterRequest;
 import com.tagnav.backend.dto.UserResponse;
+import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.exception.GlobalExceptionHandler;
 import com.tagnav.backend.service.AuthService;
 import org.junit.jupiter.api.BeforeEach;
@@ -83,6 +85,19 @@ class AuthControllerTest {
                                 + "\"email\":\"alice@example.com\",\"phone\":\"138-0013-8000\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.user.phone").value("138-0013-8000"));
+    }
+
+    @Test
+    void loginRejectsInvalidCredentialsWithHttpUnauthorized() throws Exception {
+        when(authService.login(any(LoginRequest.class))).thenThrow(
+                new BusinessException(ErrorCode.UNAUTHORIZED.getCode(), "Invalid username or password"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(new LoginRequest("alice", "wrong-password"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid username or password"));
     }
 
     @Test

@@ -86,7 +86,6 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED.getCode(), "Invalid username or password");
         }
-        sessionMapper.deleteExpired(LocalDateTime.now());
         return createAuthResponse(user);
     }
 
