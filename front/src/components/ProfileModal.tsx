@@ -3,37 +3,19 @@
 import { useAuth } from '@/components/AuthProvider';
 import { FormModal } from '@/components/FormModal';
 import type { User } from '@/lib/api';
-import { AUTH_EVENTS } from '@/lib/auth';
-import { USER_EVENTS } from '@/lib/userEvents';
 import toast from 'react-hot-toast';
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const inputClass =
   'w-full px-4 py-2.5 bg-[var(--secondary)] rounded-xl focus:ring-2 focus:ring-[var(--primary)] outline-none text-[var(--foreground)] placeholder-[var(--muted)] transition-all';
 const labelClass = 'block text-sm font-medium mb-1.5 text-[var(--foreground)]';
 
-export function ProfileModal() {
-  const { user, updateProfile } = useAuth();
-  const [profile, setProfile] = useState<User | null>(null);
+export function ProfileModal({ profile, onClose }: { profile: User; onClose: () => void }) {
+  const { updateProfile } = useAuth();
   const [missingPassword, setMissingPassword] = useState(false);
   const id = useId();
   const { t } = useTranslation();
-
-  useEffect(() => {
-    const handleOpen = () => {
-      if (!user || profile) return;
-      setMissingPassword(false);
-      setProfile(user);
-    };
-    const handleAuthRequired = () => setProfile(null);
-    window.addEventListener(USER_EVENTS.openProfile, handleOpen);
-    window.addEventListener(AUTH_EVENTS.required, handleAuthRequired);
-    return () => {
-      window.removeEventListener(USER_EVENTS.openProfile, handleOpen);
-      window.removeEventListener(AUTH_EVENTS.required, handleAuthRequired);
-    };
-  }, [user, profile]);
 
   const handleSubmit = async (data: FormData) => {
     const newPassword = String(data.get('newPassword'));
@@ -50,16 +32,16 @@ export function ProfileModal() {
       newPassword: newPassword || undefined,
     });
     toast.success(t('profile.saved'));
-    setProfile(null);
+    onClose();
   };
 
   return (
     <FormModal
-      isOpen={profile !== null && profile.id === user?.id}
+      isOpen
       title={t('profile.title')}
       submitLabel={t('profile.save')}
       submittingLabel={t('profile.saving')}
-      onClose={() => setProfile(null)}
+      onClose={onClose}
       onSubmit={handleSubmit}
     >
       <div>
@@ -73,7 +55,7 @@ export function ProfileModal() {
           pattern="[A-Za-z0-9_]{3,30}"
           id={id + '-username'}
           name="username"
-          defaultValue={profile?.username ?? ''}
+          defaultValue={profile.username ?? ''}
           className={inputClass}
         />
       </div>
@@ -84,7 +66,7 @@ export function ProfileModal() {
           maxLength={255}
           id={id + '-email'}
           name="email"
-          defaultValue={profile?.email ?? ''}
+          defaultValue={profile.email ?? ''}
           placeholder={t('profile.emailPlaceholder')}
           className={inputClass}
         />
@@ -96,7 +78,7 @@ export function ProfileModal() {
           maxLength={20}
           id={id + '-phone'}
           name="phone"
-          defaultValue={profile?.phone ?? ''}
+          defaultValue={profile.phone ?? ''}
           placeholder={t('profile.phonePlaceholder')}
           className={inputClass}
         />

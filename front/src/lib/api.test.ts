@@ -29,7 +29,7 @@ describe('api services', () => {
     const controller = new AbortController();
     controller.abort();
     const adapter = mockAdapter([]);
-    await expect(tagService.getAll(1, undefined, controller.signal)).rejects.toMatchObject({
+    await expect(tagService.getPage(1, undefined, undefined, controller.signal)).rejects.toMatchObject({
       code: 'ERR_CANCELED',
     });
     expect(adapter).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe('api services', () => {
     saveAuthToken('secret-token');
     const adapter = mockAdapter({ code: 200, message: 'Success', data: [] });
 
-    await tagService.getAll();
+    await tagService.getPage();
 
     const config = adapter.mock.calls[0][0];
     expect(config.headers.Authorization).toBe('Bearer secret-token');
@@ -68,7 +68,7 @@ describe('api services', () => {
       if (kind === 'HTTP 401') throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, response);
       return response;
     };
-    await expect(tagService.getAll()).rejects.toMatchObject({ code: 'ERR_CANCELED' });
+    await expect(tagService.getPage()).rejects.toMatchObject({ code: 'ERR_CANCELED' });
     expect(getAuthToken()).toBe('new');
     expect(toast.error).not.toHaveBeenCalled();
   });
@@ -87,7 +87,7 @@ describe('api services', () => {
       } as unknown as AxiosResponse);
     };
 
-    await expect(tagService.getAll()).rejects.toThrow('Unauthorized');
+    await expect(tagService.getPage()).rejects.toThrow('Unauthorized');
 
     window.removeEventListener('tagnav-auth-required', listener);
     expect(listener).toHaveBeenCalledTimes(1);
@@ -120,25 +120,24 @@ describe('api services', () => {
   });
 
   it('unwraps data when business code is 200', async () => {
-    const tags = [{ id: 1, title: 'React', url: 'https://react.dev' }];
+    const tags = { items: [{ id: 1, title: 'React', url: 'https://react.dev' }], nextCursor: null };
     const adapter = mockAdapter({ code: 200, message: 'Success', data: tags });
 
-    const result = await tagService.getAll(2, 'react');
+    const result = await tagService.getPage(2, 'react', '2026-01-01T00:00|2');
 
     expect(result).toEqual(tags);
     const config = adapter.mock.calls[0][0];
     expect(config.method).toBe('get');
-    expect(config.url).toContain('/tags?');
-    expect(config.url).toContain('categoryId=2');
-    expect(config.url).toContain('keyword=react');
+    expect(config.url).toBe('/tags/page');
+    expect(config.params).toEqual({ categoryId: 2, keyword: 'react', cursor: '2026-01-01T00:00|2' });
   });
 
   it('omits query string when no filters are passed', async () => {
     const adapter = mockAdapter({ code: 200, message: 'Success', data: [] });
 
-    await tagService.getAll();
+    await tagService.getPage();
 
-    expect(adapter.mock.calls[0][0].url).toBe('/tags');
+    expect(adapter.mock.calls[0][0].url).toBe('/tags/page');
   });
 
   it('rejects and toasts when business code is not 200', async () => {
@@ -170,7 +169,7 @@ describe('api services', () => {
       throw new AxiosError('timeout of 10000ms exceeded', 'ECONNABORTED', config);
     };
 
-    await expect(tagService.getAll()).rejects.toThrow('Request timed out');
+    await expect(tagService.getPage()).rejects.toThrow('Request timed out');
     expect(toast.error).toHaveBeenCalledWith('Request timed out', { id: 'Request timed out' });
   });
 });

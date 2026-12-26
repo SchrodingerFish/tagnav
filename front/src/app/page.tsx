@@ -1,14 +1,14 @@
 import { HomeShell } from '@/components/HomeShell';
 import type { InitialData } from '@/components/HomeClient';
 import { TOKEN_COOKIE } from '@/lib/auth';
-import type { ApiResponse, Category, Tag } from '@/lib/api';
+import type { ApiResponse, Category, TagPage } from '@/lib/api';
 import { cookies } from 'next/headers';
 
 export const dynamic = 'force-dynamic';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8080';
 
-async function fetchList<T>(path: string, token: string): Promise<T[] | undefined> {
+async function fetchData<T>(path: string, token: string, valid: (data: T) => boolean): Promise<T | undefined> {
   try {
     const response = await fetch(`${BACKEND_URL}${path}`, {
       cache: 'no-store',
@@ -16,8 +16,8 @@ async function fetchList<T>(path: string, token: string): Promise<T[] | undefine
       signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
-    const body = (await response.json()) as ApiResponse<T[]>;
-    if (body.code !== 200 || !Array.isArray(body.data)) {
+    const body = (await response.json()) as ApiResponse<T>;
+    if (body.code !== 200 || !valid(body.data)) {
       throw new Error('Invalid list response');
     }
     return body.data;
@@ -32,8 +32,9 @@ async function loadInitialData(): Promise<InitialData | null> {
   if (!token) return null;
 
   const [categories, tags] = await Promise.all([
-    fetchList<Category>('/api/categories', token),
-    fetchList<Tag>('/api/tags', token),
+    fetchData<Category[]>('/api/categories', token, Array.isArray),
+    fetchData<TagPage>('/api/tags/page', token, (page) =>
+      Array.isArray(page?.items) && (page.nextCursor === null || typeof page.nextCursor === 'string')),
   ]);
   return { categories, tags };
 }

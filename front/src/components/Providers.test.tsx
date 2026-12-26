@@ -25,9 +25,9 @@ describe('session dialogs', () => {
     await screen.findByText('alice');
     const confirm = vi.fn();
     act(() => modal.confirm('Delete tag?', confirm));
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     act(() => { window.dispatchEvent(new Event(USER_EVENTS.openProfile)); });
-    expect(screen.getByDisplayValue('alice')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('alice')).toBeInTheDocument();
 
     act(() => saveAuthToken('second'));
     await screen.findByText('bob');
@@ -35,6 +35,6 @@ describe('session dialogs', () => {
     expect(screen.queryByDisplayValue('alice')).not.toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
     act(() => { window.dispatchEvent(new Event(USER_EVENTS.openProfile)); });
-    expect(screen.getByDisplayValue('bob')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('bob')).toBeInTheDocument();
   });
 });

@@ -30,7 +30,7 @@ vi.mock('@/components/HomeClient', () => ({
   ),
 }));
 
-const initialData = { categories: [], tags: [] };
+const initialData = { categories: [], tags: { items: [], nextCursor: null } };
 
 describe('HomeShell', () => {
   afterEach(() => { act(() => clearAuthToken()); });

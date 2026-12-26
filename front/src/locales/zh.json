@@ -85,6 +85,8 @@
     }
   },
   "tag": {
+    "loadMore": "加载更多",
+    "loadingMore": "加载中…",
     "edit": "编辑标签",
     "new": "新建标签",
     "deleteConfirm": "确定要删除标签“{{name}}”吗？",

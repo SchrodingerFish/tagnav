@@ -85,6 +85,8 @@
     }
   },
   "tag": {
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
     "edit": "Edit Tag",
     "new": "New Tag",
     "deleteConfirm": "Delete the tag “{{name}}”?",

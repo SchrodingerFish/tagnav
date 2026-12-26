@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { UserManagementModal } from './UserManagementModal';
+import { SessionDialogs } from './SessionDialogs';
 import { USER_EVENTS } from '@/lib/userEvents';
 import { adminService } from '@/lib/api';
 import { AUTH_EVENTS } from '@/lib/auth';
@@ -46,13 +46,14 @@ const users = [
 describe('UserManagementModal', () => {
   it('discards the list and stops listening when the current user loses admin access', async () => {
     vi.mocked(adminService.listUsers).mockResolvedValue(users);
-    const { rerender } = render(<UserManagementModal />);
+    const { rerender } = render(<SessionDialogs />);
     act(() => { window.dispatchEvent(new Event(USER_EVENTS.openAdminUsers)); });
     expect(await screen.findByText('bob')).toBeInTheDocument();
+    await waitFor(() => expect(adminService.listUsers).toHaveBeenCalledTimes(1));
     const signal = vi.mocked(adminService.listUsers).mock.calls[0][0];
     try {
       currentUser.role = 'USER';
-      rerender(<UserManagementModal />);
+      rerender(<SessionDialogs />);
       expect(signal?.aborted).toBe(true);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       act(() => { window.dispatchEvent(new Event(USER_EVENTS.openAdminUsers)); });
@@ -68,8 +69,9 @@ describe('UserManagementModal', () => {
     vi.mocked(adminService.listUsers)
       .mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve; }))
       .mockResolvedValueOnce(users);
-    render(<UserManagementModal />);
+    render(<SessionDialogs />);
     act(() => { window.dispatchEvent(new Event(USER_EVENTS.openAdminUsers)); });
+    await waitFor(() => expect(adminService.listUsers).toHaveBeenCalledTimes(1));
     const signal = vi.mocked(adminService.listUsers).mock.calls[0][0];
     expect(signal?.aborted).toBe(false);
     await user.keyboard('{Escape}');
@@ -83,7 +85,7 @@ describe('UserManagementModal', () => {
   it('offers a retry instead of an empty list when loading fails', async () => {
     const user = userEvent.setup();
     vi.mocked(adminService.listUsers).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(users);
-    render(<UserManagementModal />);
+    render(<SessionDialogs />);
     act(() => { window.dispatchEvent(new Event(USER_EVENTS.openAdminUsers)); });
     expect(await screen.findByRole('alert')).toHaveTextContent('admin.retryUsers');
     expect(screen.queryByText('admin.empty')).not.toBeInTheDocument();
@@ -97,7 +99,7 @@ describe('UserManagementModal', () => {
     let finish!: (result: User) => void;
     vi.mocked(adminService.listUsers).mockResolvedValue([...users, { ...users[1], id: 3, username: 'carol' }]);
     vi.mocked(adminService.updateRole).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    render(<UserManagementModal />);
+    render(<SessionDialogs />);
     act(() => { window.dispatchEvent(new Event(USER_EVENTS.openAdminUsers)); });
     const buttons = await screen.findAllByRole('button', { name: 'admin.makeAdmin' });
     await user.click(buttons[0]);
@@ -114,7 +116,7 @@ describe('UserManagementModal', () => {
     const user = userEvent.setup();
     vi.mocked(adminService.listUsers).mockResolvedValue(users);
     vi.mocked(adminService.updateRole).mockResolvedValue({ ...users[1], role: 'ADMIN' });
-    render(<UserManagementModal />);
+    render(<SessionDialogs />);
 
     act(() => {
       window.dispatchEvent(new Event(USER_EVENTS.openAdminUsers));

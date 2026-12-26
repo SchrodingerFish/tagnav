@@ -56,6 +56,11 @@ export interface Tag {
   updatedAt?: string;
 }
 
+export interface TagPage {
+  items: Tag[];
+  nextCursor: string | null;
+}
+
 export interface Category {
   id: number;
   name: string;
@@ -164,17 +169,8 @@ export const adminService = {
 };
 
 export const tagService = {
-  getAll: (categoryId?: number, keyword?: string, signal?: AbortSignal) => {
-    const params = new URLSearchParams();
-    if (categoryId !== undefined && categoryId !== null) {
-      params.append('categoryId', categoryId.toString());
-    }
-    if (keyword) {
-      params.append('keyword', keyword);
-    }
-    const query = params.toString();
-    return request.get<Tag[]>(query ? `/tags?${query}` : '/tags', { signal });
-  },
+  getPage: (categoryId?: number, keyword?: string, cursor?: string, signal?: AbortSignal) =>
+    request.get<TagPage>('/tags/page', { params: { categoryId, keyword, cursor }, signal }),
   create: (tag: TagPayload) => request.post<Tag>('/tags', tag),
   update: (id: number, tag: TagPayload) => request.put<Tag>(`/tags/${id}`, tag),
   delete: (id: number) => request.delete(`/tags/${id}`),
