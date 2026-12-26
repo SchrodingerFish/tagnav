@@ -33,6 +33,27 @@ describe('SearchBar', () => {
     expect(onSearch).toHaveBeenCalledExactlyOnceWith('中文');
   });
 
+  it('keeps the local filter and draft when clearing or submitting an empty web query', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const onSearch = vi.fn();
+    render(<SearchBar onSearch={onSearch} />);
+    const input = screen.getByRole('textbox');
+    const engine = screen.getByRole('combobox');
+    await user.type(input, 'docs{Enter} draft');
+    await user.selectOptions(engine, 'google');
+    expect(input).toHaveValue('');
+    await user.type(input, 'web');
+    await user.selectOptions(engine, 'baidu');
+    expect(input).toHaveValue('web');
+    await user.click(screen.getByRole('button', { name: 'common.clear' }));
+    await user.keyboard('{Enter}');
+    await user.selectOptions(engine, 'tags');
+    expect(input).toHaveValue('docs draft');
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith('docs');
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['google', 'https://www.google.com/search?q='],
     ['baidu', 'https://www.baidu.com/s?wd='],

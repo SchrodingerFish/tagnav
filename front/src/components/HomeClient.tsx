@@ -7,7 +7,7 @@ import { TagModal } from '@/components/TagModal';
 import { categoryService, tagService } from '@/lib/api';
 import type { Category, Tag } from '@/lib/api';
 import { modal } from '@/lib/modal';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookmarkX, SearchX } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -52,7 +52,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
     queryFn: ({ signal }) =>
       tagService.getAll(activeCategory ?? undefined, appliedKeyword || undefined, signal),
     initialData: isDefaultTagsQuery ? initialData?.tags : undefined,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous) => previous?.length ? previous : undefined,
     staleTime: 30_000,
   });
 
@@ -204,7 +204,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
 
         {/* Grid */}
         {showSkeleton ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div aria-busy="true" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {Array.from({ length: 8 }).map((_, index) => (
               <div
                 key={index}
@@ -243,6 +243,8 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
         ) : (
           <motion.div
             layout
+            aria-busy={isFetching}
+            inert={isPlaceholderData}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
             style={{ opacity: isFetching && isPlaceholderData ? 0.6 : 1 }}
             transition={{ opacity: { duration: 0.2 } }}

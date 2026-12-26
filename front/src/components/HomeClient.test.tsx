@@ -78,6 +78,15 @@ describe('HomeClient', () => {
     expect(await screen.findByText('tag.emptyCategory')).toBeInTheDocument();
   });
 
+  it('does not reuse an empty result for the next category while it is loading', async () => {
+    const user = userEvent.setup();
+    vi.mocked(tagService.getAll).mockReturnValueOnce(new Promise(() => {}));
+    renderHome({ ...initialData, tags: [] });
+    await user.click(screen.getByRole('button', { name: 'Design' }));
+    expect(screen.queryByText('tag.emptyCategory')).not.toBeInTheDocument();
+    expect(screen.getByRole('main').querySelector('[aria-busy="true"]')).toBeInTheDocument();
+  });
+
   it('retries failed lists independently without reporting an empty result', async () => {
     const user = userEvent.setup();
     vi.mocked(categoryService.getAll).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(initialData.categories);
