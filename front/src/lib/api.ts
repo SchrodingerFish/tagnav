@@ -82,6 +82,11 @@ export interface User {
   updatedAt?: string;
 }
 
+export interface UserPage {
+  items: User[];
+  nextCursor: string | null;
+}
+
 export interface AuthResponse {
   token: string;
   user: User;
@@ -163,7 +168,8 @@ export const authService = {
 };
 
 export const adminService = {
-  listUsers: (signal?: AbortSignal) => request.get<User[]>('/admin/users', { signal }),
+  getUsersPage: (cursor?: string, username?: string, signal?: AbortSignal) =>
+    request.get<UserPage>('/admin/users/page', { params: { cursor, username }, signal }),
   updateRole: (id: number, role: UserRole) =>
     request.put<User>(`/admin/users/${id}/role`, { role }),
 };

@@ -9,6 +9,11 @@ import toast from 'react-hot-toast';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+interface UserQuery {
+  username: string;
+  cursors: string[];
+}
+
 export function UserManagementModal({ currentUserId, onClose }: {
   currentUserId: number;
   onClose: () => void;
@@ -16,7 +21,10 @@ export function UserManagementModal({ currentUserId, onClose }: {
   const [users, setUsers] = useState<User[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [updating, setUpdating] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const [input, setInput] = useState('');
+  const [query, setQuery] = useState<UserQuery>({ username: '', cursors: [] });
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
@@ -24,19 +32,26 @@ export function UserManagementModal({ currentUserId, onClose }: {
   useEffect(() => {
     const controller = new AbortController();
     request.current = controller;
-    adminService.listUsers(controller.signal).then((result) => {
+    const { username, cursors } = query;
+    adminService.getUsersPage(cursors.at(-1), username || undefined, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      setUsers(result);
+      setUsers(result.items);
+      setNextCursor(result.nextCursor);
       setStatus('ready');
     }).catch(() => {
       if (!controller.signal.aborted) setStatus('error');
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [query]);
 
-  const retry = () => {
+  const load = (next: UserQuery) => {
+    if (updating) return;
     setStatus('loading');
-    setAttempt((value) => value + 1);
+    setQuery(next);
+  };
+
+  const search = (username: string) => {
+    load({ username: username.trim(), cursors: [] });
   };
 
   const handleClose = () => {
@@ -102,6 +117,45 @@ export function UserManagementModal({ currentUserId, onClose }: {
           </button>
         </div>
 
+        <form
+          role="search"
+          className="mb-4 flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            search(input);
+          }}
+        >
+          <input
+            ref={searchRef}
+            data-initial-focus
+            aria-label={t('admin.findUsername')}
+            placeholder={t('admin.findUsername')}
+            maxLength={30}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            disabled={updating}
+            className="min-w-0 flex-1 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm"
+          />
+          {(input || query.username) && (
+            <button
+              type="button"
+              disabled={updating}
+              aria-label={t('common.clear')}
+              className="p-2 rounded-full hover:bg-[var(--secondary)]"
+              onClick={() => {
+                setInput('');
+                if (query.username) search('');
+                searchRef.current?.focus();
+              }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          <button type="submit" disabled={updating} className="btn-primary px-3 py-2 text-sm">
+            {t('search.button')}
+          </button>
+        </form>
+
         <div className="overflow-y-auto space-y-2 pr-1">
           {status === 'loading' ? (
             <div className="flex justify-center py-10">
@@ -109,12 +163,12 @@ export function UserManagementModal({ currentUserId, onClose }: {
             </div>
           ) : status === 'error' ? (
             <div role="alert" className="text-center py-8">
-              <button type="button" className="text-sm underline" onClick={retry}>
+              <button type="button" className="text-sm underline" onClick={() => load({ ...query })}>
                 {t('admin.retryUsers')}
               </button>
             </div>
           ) : users.length === 0 ? (
-            <p className="text-sm text-[var(--muted)] text-center py-8">{t('admin.empty')}</p>
+            <p className="text-sm text-[var(--muted)] text-center py-8">{query.username ? t('admin.notFound') : t('admin.empty')}</p>
           ) : (
             users.map((item) => {
               const isSelf = currentUserId === item.id;
@@ -125,7 +179,7 @@ export function UserManagementModal({ currentUserId, onClose }: {
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-[var(--foreground)] truncate">{item.username}</span>
+                      <span id={`admin-user-${item.id}`} className="font-medium text-[var(--foreground)] truncate">{item.username}</span>
                       <span
                         className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                           item.role === 'ADMIN'
@@ -145,6 +199,7 @@ export function UserManagementModal({ currentUserId, onClose }: {
                     </div>
                   </div>
                   <button
+                    aria-describedby={`admin-user-${item.id}`}
                     onClick={() => handleToggleRole(item)}
                     disabled={isSelf || updating}
                     className="shrink-0 px-3 py-2 rounded-xl text-sm font-medium bg-[var(--card-bg)] border border-[var(--border-color)] text-[var(--foreground)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -156,6 +211,27 @@ export function UserManagementModal({ currentUserId, onClose }: {
             })
           )}
         </div>
+        {(query.cursors.length > 0 || (status === 'ready' && nextCursor)) && (
+          <div className="mt-4 flex items-center justify-between text-sm">
+            <button
+              type="button"
+              className="rounded-xl px-3 py-2 hover:bg-[var(--secondary)] disabled:opacity-50"
+              disabled={updating || !query.cursors.length}
+              onClick={() => load({ ...query, cursors: query.cursors.slice(0, -1) })}
+            >
+              {t('admin.previous')}
+            </button>
+            <span aria-live="polite">{t('admin.page', { page: query.cursors.length + 1 })}</span>
+            <button
+              type="button"
+              className="rounded-xl px-3 py-2 hover:bg-[var(--secondary)] disabled:opacity-50"
+              disabled={updating || status !== 'ready' || !nextCursor}
+              onClick={() => nextCursor && load({ ...query, cursors: [...query.cursors, nextCursor] })}
+            >
+              {t('admin.next')}
+            </button>
+          </div>
+        )}
       </motion.div>
     </motion.div>
   );

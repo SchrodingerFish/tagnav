@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
-import { api, authService, categoryService, tagService } from './api';
+import { adminService, api, authService, categoryService, tagService } from './api';
 import { clearAuthToken, getAuthToken, saveAuthToken } from './auth';
 
 vi.mock('react-hot-toast', () => ({
@@ -23,6 +23,17 @@ function mockAdapter(responseData: unknown, status = 200) {
 describe('api services', () => {
   afterEach(() => {
     clearAuthToken();
+  });
+
+  it('passes the user cursor, exact name and cancellation signal to the paged endpoint', async () => {
+    const signal = new AbortController().signal;
+    const page = { items: [], nextCursor: null };
+    const adapter = mockAdapter({ code: 200, data: page });
+    expect(await adminService.getUsersPage('20', 'Alice', signal)).toEqual(page);
+    const config = adapter.mock.calls[0][0];
+    expect(config.url).toBe('/admin/users/page');
+    expect(config.params).toEqual({ cursor: '20', username: 'Alice' });
+    expect(config.signal).toBe(signal);
   });
 
   it('propagates cancellation without showing an error toast', async () => {

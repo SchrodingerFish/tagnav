@@ -13,6 +13,40 @@ async function register(page: Page, username: string) {
   await expect(page.getByRole('main').getByRole('link')).toHaveCount(24);
 }
 
+test('pages through users, updates a role and matches exact usernames', async ({ page, request }) => {
+  // The first registration in the disposable schema is the administrator.
+  await register(page, 'user_manager');
+  for (let i = 1; i <= 20; i++) {
+    const result = await request.post('/api/auth/register', {
+      data: { username: 'member_' + i, password: 'TestBookmarks42' },
+    });
+    expect(result.ok()).toBe(true);
+  }
+  await page.getByRole('button', { name: 'Account' }).click();
+  await page.getByRole('menuitem', { name: 'User Management' }).click();
+  const dialog = page.getByRole('dialog');
+  const lookup = dialog.getByLabel('Exact username');
+  await expect(lookup).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Make admin' })).toHaveCount(19);
+  await expect(dialog.getByText('member_20')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.getByText('member_20')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Make admin' }).click();
+  await expect(dialog.getByRole('button', { name: 'Make user' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Previous' }).click();
+  await expect(dialog.getByText('member_1', { exact: true })).toBeVisible();
+  await lookup.fill('member');
+  await lookup.press('Enter');
+  await expect(dialog.getByText('No matching user')).toBeVisible();
+  await lookup.fill('USER_MANAGER');
+  await lookup.press('Enter');
+  await expect(dialog.getByText('user_manager', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Make user' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
 test('restores just the first page, appends distinct cards and scopes searches', async ({ page }) => {
   const requests: URL[] = [];
   page.on('request', (request) => {
