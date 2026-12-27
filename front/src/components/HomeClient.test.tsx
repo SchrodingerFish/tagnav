@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HomeClient, type InitialData } from './HomeClient';
@@ -47,11 +47,12 @@ function renderHome(data: InitialData | null = initialData) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <HomeClient initialData={data} />
     </QueryClientProvider>
   );
+  return queryClient;
 }
 
 describe('HomeClient', () => {
@@ -61,6 +62,42 @@ describe('HomeClient', () => {
     expect(screen.getByText('React')).toBeInTheDocument();
     expect(screen.getAllByText('Development').length).toBeGreaterThan(0);
     expect(tagService.getPage).not.toHaveBeenCalled();
+  });
+
+  it('fetches a fresh default page after the original query is collected', async () => {
+    const user = userEvent.setup();
+    vi.mocked(tagService.getPage)
+      .mockResolvedValueOnce({ items: [], nextCursor: null })
+      .mockResolvedValueOnce({ items: [], nextCursor: null });
+    const client = renderHome();
+    await user.click(screen.getByRole('button', { name: 'Design' }));
+    expect(await screen.findByText('tag.emptyCategory')).toBeInTheDocument();
+    client.removeQueries({ queryKey: ['tags', null, ''], exact: true });
+    await user.click(screen.getByRole('button', { name: 'category.all' }));
+    expect(await screen.findByText('tag.empty')).toBeInTheDocument();
+    expect(tagService.getPage).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('React')).not.toBeInTheDocument();
+  });
+
+  it('keeps cached lists and retries a failed refresh separately from pagination', async () => {
+    const user = userEvent.setup();
+    vi.mocked(categoryService.getAll).mockRejectedValueOnce(new Error()).mockResolvedValueOnce([]);
+    vi.mocked(tagService.getPage).mockRejectedValueOnce(new Error()).mockResolvedValueOnce({
+      items: [], nextCursor: null,
+    });
+    const client = renderHome({ ...initialData, tags: { ...initialData.tags, nextCursor: 'cursor1' } });
+    await act(() => client.invalidateQueries());
+
+    const retry = await screen.findByRole('button', { name: 'common.retryTags' });
+    expect(screen.getByText('React')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Design' })).toBeInTheDocument();
+    expect(screen.queryByText('tag.loadMore')).not.toBeInTheDocument();
+    await user.click(retry);
+    expect(await screen.findByText('tag.empty')).toBeInTheDocument();
+    expect(tagService.getPage).toHaveBeenLastCalledWith(undefined, undefined, undefined, expect.any(AbortSignal));
+    await user.click(screen.getByText('common.retryCategories'));
+    await waitFor(() => expect(screen.queryByText('Design')).not.toBeInTheDocument());
+    expect(screen.queryByText('common.retryCategories')).not.toBeInTheDocument();
   });
 
   it('keeps earlier cards when the next page fails and retries the same cursor', async () => {

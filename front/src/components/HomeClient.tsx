@@ -21,6 +21,9 @@ export interface InitialData {
 
 export function HomeClient({ initialData }: { initialData: InitialData | null }) {
   const [activeCategory, setActiveCategory] = useState<number | null>(null);
+  // Once filters change, only the query cache may restore the default list.
+  // Reusing the SSR page after cache eviction can resurrect deleted tags.
+  const [initialPage, setInitialPage] = useState(initialData?.tags);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tagToEdit, setTagToEdit] = useState<Tag | undefined>(undefined);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -30,7 +33,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
 
   const {
     data: categories = [],
-    isLoadingError: categoriesFailed,
+    isError: categoriesFailed,
     refetch: reloadCategories,
   } = useQuery({
     queryKey: ['categories'],
@@ -89,9 +92,15 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
           categories={categories}
           activeCategory={activeCategory}
           categoriesFailed={categoriesFailed}
-          reloadCategories={() => void reloadCategories()}
-          onSearch={setAppliedKeyword}
-          onSelect={setActiveCategory}
+          reloadCategories={() => void reloadCategories({ cancelRefetch: false })}
+          onSearch={(keyword) => {
+            setInitialPage(undefined);
+            setAppliedKeyword(keyword);
+          }}
+          onSelect={(id) => {
+            setInitialPage(undefined);
+            setActiveCategory(id);
+          }}
           onDelete={handleDeleteCategory}
           onNewCategory={() => setIsCategoryModalOpen(true)}
           onNewTag={() => setIsModalOpen(true)}
@@ -100,7 +109,7 @@ export function HomeClient({ initialData }: { initialData: InitialData | null })
           categories={categories}
           activeCategory={activeCategory}
           appliedKeyword={appliedKeyword}
-          initialPage={initialData?.tags}
+          initialPage={initialPage}
           onEdit={handleEdit}
           onDelete={handleDeleteTag}
         />

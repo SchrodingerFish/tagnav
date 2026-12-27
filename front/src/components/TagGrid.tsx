@@ -3,7 +3,7 @@ import { tagService, type Category, type Tag, type TagPage } from '@/lib/api';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookmarkX, SearchX } from 'lucide-react';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface TagGridProps {
@@ -26,6 +26,7 @@ export function TagGrid({
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
+    isRefetchError,
     isLoading,
     isFetching,
     isPlaceholderData,
@@ -45,14 +46,23 @@ export function TagGrid({
   });
 
   const tags = useMemo(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
-  const categoryNameById = useMemo(
-    () => new Map(categories.map((c) => [c.id, c.name])),
-    [categories]
-  );
+  const showRetry = tagsFailed || isRefetchError;
   const showSkeleton = isLoading && !isPlaceholderData;
 
   return (
     <>
+      {showRetry && (
+        <div className={tagsFailed ? 'py-24 text-center' : 'mb-4 text-center'} role="alert">
+          <button
+            type="button"
+            className="text-sm underline"
+            disabled={isFetching}
+            onClick={() => void reloadTags({ cancelRefetch: false })}
+          >
+            {t('common.retryTags')}
+          </button>
+        </div>
+      )}
       {showSkeleton ? (
         <div aria-busy="true" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {Array.from({ length: 8 }).map((_, index) => (
@@ -71,13 +81,7 @@ export function TagGrid({
             </div>
           ))}
         </div>
-      ) : tagsFailed ? (
-        <div className="py-24 text-center" role="alert">
-          <button type="button" className="text-sm underline" onClick={() => reloadTags()}>
-            {t('common.retryTags')}
-          </button>
-        </div>
-      ) : tags.length === 0 ? (
+      ) : showRetry && !tags.length ? null : tags.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="w-16 h-16 rounded-2xl bg-[var(--card-bg)] border border-[var(--border-color)] flex items-center justify-center mb-4 text-[var(--muted)]">
             {appliedKeyword ? <SearchX className="w-8 h-8" /> : <BookmarkX className="w-8 h-8" />}
@@ -98,31 +102,10 @@ export function TagGrid({
           style={{ opacity: isFetching && isPlaceholderData ? 0.6 : 1 }}
           transition={{ opacity: { duration: 0.2 } }}
         >
-          <AnimatePresence mode="popLayout">
-            {tags.map((tag) => (
-              <motion.div
-                key={tag.id}
-                initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="h-52"
-              >
-                <TagCard
-                  tag={tag}
-                  category={
-                    (tag.categoryId != null ? categoryNameById.get(tag.categoryId) : undefined) ||
-                    t('category.uncategorized')
-                  }
-                  onDelete={onDelete}
-                  onEdit={onEdit}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          <TagCards tags={tags} categories={categories} onEdit={onEdit} onDelete={onDelete} />
         </motion.div>
       )}
-      {hasNextPage && !isPlaceholderData && (
+      {hasNextPage && !showRetry && !isPlaceholderData && (
         <div className="mt-8 flex justify-center">
           <button
             type="button"
@@ -139,3 +122,38 @@ export function TagGrid({
     </>
   );
 }
+
+type TagCardsProps = Pick<TagGridProps, 'categories' | 'onEdit' | 'onDelete'> & { tags: Tag[] };
+
+const TagCards = memo(function TagCards({ tags, categories, onEdit, onDelete }: TagCardsProps) {
+  const { t } = useTranslation();
+  const categoryNameById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories]
+  );
+
+  return (
+    <AnimatePresence mode="popLayout">
+      {tags.map((tag) => (
+        <motion.div
+          key={tag.id}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="h-52"
+        >
+          <TagCard
+            tag={tag}
+            category={
+              (tag.categoryId != null ? categoryNameById.get(tag.categoryId) : undefined) ||
+              t('category.uncategorized')
+            }
+            onDelete={onDelete}
+            onEdit={onEdit}
+          />
+        </motion.div>
+      ))}
+    </AnimatePresence>
+  );
+});
