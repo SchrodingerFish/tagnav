@@ -70,6 +70,36 @@ class WriteMapperTest {
     }
 
     @Test
+    void userPagesSkipGapsAndMatchOnlyTheExactUsernameIgnoringCase() throws Exception {
+        try (var session = openSession("mapper/UserMapper.xml")) {
+            try (var statement = session.getConnection().createStatement();
+                 var schema = Resources.getResourceAsStream("db/migration/V4__users_and_sessions.sql")) {
+                statement.execute("CREATE SCHEMA tagnav_user_page_test");
+                statement.execute("SET LOCAL search_path TO tagnav_user_page_test");
+                statement.execute(new String(schema.readAllBytes(), StandardCharsets.UTF_8));
+                statement.execute("""
+                        INSERT INTO users (id, username, password_hash)
+                        SELECT i * 2, 'User_' || i, 'private' FROM generate_series(1, 23) i
+                        """);
+                var mapper = session.getMapper(UserMapper.class);
+                var first = mapper.findPage(null, null, 21);
+                assertEquals(21, first.size());
+                assertNull(first.get(0).getPasswordHash());
+                var rest = mapper.findPage(first.get(19).getId(), null, 21);
+                assertEquals(3, rest.size());
+                assertEquals(42L, rest.get(0).getId());
+                assertEquals(46L, rest.get(2).getId());
+                var match = mapper.findPage(null, "uSER_2", 21);
+                assertEquals(1, match.size());
+                assertEquals(4L, match.get(0).getId());
+                assertEquals(0, mapper.findPage(4L, "User_2", 21).size());
+            } finally {
+                session.rollback(true);
+            }
+        }
+    }
+
+    @Test
     void userWritesReturnPublicFieldsAndOnlyChangePasswordsOnRequest() throws Exception {
         try (var session = openSession("mapper/UserMapper.xml")) {
             try (var statement = session.getConnection().createStatement();

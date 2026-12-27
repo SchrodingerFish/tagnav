@@ -20,6 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -59,6 +61,27 @@ class AuthServiceTest {
         user.setPasswordHash("hashed-password");
         user.setRole(role);
         return user;
+    }
+
+    @Test
+    void userPageUsesLastVisibleIdAndStopsAtExactlyTwentyRows() {
+        var rows = LongStream.rangeClosed(1, 21).mapToObj(id -> user(id * 2, "user" + id, "USER")).toList();
+        when(userMapper.findPage(null, null, 21)).thenReturn(rows);
+        var page = authService.listUsersPage(null, "  ");
+        assertEquals(20, page.items().size());
+        assertEquals("40", page.nextCursor());
+        when(userMapper.findPage(40L, null, 21)).thenReturn(rows.subList(0, 20));
+        assertNull(authService.listUsersPage(40L, null).nextCursor());
+    }
+
+    @Test
+    void userPageChecksInputsAndTrimsUsername() {
+        assertThrows(BusinessException.class, () -> authService.listUsersPage(0L, null));
+        assertThrows(BusinessException.class, () -> authService.listUsersPage(-1L, null));
+        assertThrows(BusinessException.class, () -> authService.listUsersPage(null, "a".repeat(31)));
+        org.mockito.Mockito.verifyNoInteractions(userMapper);
+        when(userMapper.findPage(null, "Alice", 21)).thenReturn(List.of());
+        assertEquals(List.of(), authService.listUsersPage(null, " Alice ").items());
     }
 
     @Test

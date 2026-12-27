@@ -2,6 +2,7 @@ package com.tagnav.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tagnav.backend.config.SessionAuthFilter;
+import com.tagnav.backend.dto.UserPage;
 import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.exception.GlobalExceptionHandler;
 import com.tagnav.backend.service.AuthService;
@@ -62,6 +63,30 @@ class AdminControllerTest {
                         .requestAttr(SessionAuthFilter.ATTR_USER, ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].username").value("alice"));
+    }
+
+    @Test
+    void pagedUsersRequireAdmin() throws Exception {
+        mockMvc.perform(get("/api/admin/users/page").requestAttr(SessionAuthFilter.ATTR_USER, MEMBER))
+                .andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(authService);
+    }
+
+    @Test
+    void pagedUsersBindBothFiltersAndReturnPublicFields() throws Exception {
+        when(authService.listUsersPage(1L, "bob")).thenReturn(new UserPage(List.of(MEMBER), null));
+        mockMvc.perform(get("/api/admin/users/page").param("cursor", "1").param("username", "bob")
+                        .requestAttr(SessionAuthFilter.ATTR_USER, ADMIN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].username").value("bob"))
+                .andExpect(jsonPath("$.data.items[0].passwordHash").doesNotExist());
+    }
+
+    @Test
+    void malformedCursorIsRejected() throws Exception {
+        mockMvc.perform(get("/api/admin/users/page").param("cursor", "oops")
+                        .requestAttr(SessionAuthFilter.ATTR_USER, ADMIN))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

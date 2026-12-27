@@ -5,6 +5,7 @@ import com.tagnav.backend.dto.AuthResponse;
 import com.tagnav.backend.dto.LoginRequest;
 import com.tagnav.backend.dto.RegisterRequest;
 import com.tagnav.backend.dto.UpdateProfileRequest;
+import com.tagnav.backend.dto.UserPage;
 import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.entity.User;
 import com.tagnav.backend.entity.UserSession;
@@ -34,6 +35,7 @@ public class AuthService {
     public static final String ROLE_ADMIN = "ADMIN";
     public static final String ROLE_USER = "USER";
 
+    private static final int USER_PAGE_SIZE = 20;
     private static final int TOKEN_BYTES = 32;
 
     private final UserMapper userMapper;
@@ -113,6 +115,19 @@ public class AuthService {
             sessionMapper.deleteByUserIdExcept(userId, hashToken(currentRawToken));
         }
         return UserResponse.from(saved);
+    }
+
+    public UserPage listUsersPage(Long cursor, String username) {
+        if (cursor != null && cursor <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Invalid page cursor");
+        }
+        String name = StringUtils.hasText(username) ? username.strip() : null;
+        if (name != null && name.length() > 30) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Username must be at most 30 characters");
+        }
+        List<User> rows = userMapper.findPage(cursor, name, USER_PAGE_SIZE + 1);
+        String next = rows.size() > USER_PAGE_SIZE ? rows.get(USER_PAGE_SIZE - 1).getId().toString() : null;
+        return new UserPage(rows.stream().limit(USER_PAGE_SIZE).map(UserResponse::from).toList(), next);
     }
 
     public List<UserResponse> listUsers() {

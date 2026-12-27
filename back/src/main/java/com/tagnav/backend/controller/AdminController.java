@@ -4,6 +4,7 @@ import com.tagnav.backend.common.ErrorCode;
 import com.tagnav.backend.common.Result;
 import com.tagnav.backend.config.SessionAuthFilter;
 import com.tagnav.backend.dto.UpdateRoleRequest;
+import com.tagnav.backend.dto.UserPage;
 import com.tagnav.backend.dto.UserResponse;
 import com.tagnav.backend.exception.BusinessException;
 import com.tagnav.backend.service.AuthService;
@@ -27,6 +28,15 @@ public class AdminController {
             @RequestAttribute(SessionAuthFilter.ATTR_USER) UserResponse user) {
         requireAdmin(user.role());
         return Result.success(authService.listUsers());
+    }
+
+    @GetMapping("/page")
+    public Result<UserPage> listUsersPage(
+            @RequestAttribute(SessionAuthFilter.ATTR_USER) UserResponse user,
+            @RequestParam(required = false) Long cursor,
+            @RequestParam(required = false) String username) {
+        requireAdmin(user.role());
+        return Result.success(authService.listUsersPage(cursor, username));
     }
 
     @PutMapping("/{id}/role")

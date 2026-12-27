@@ -90,4 +90,14 @@
         SELECT <include refid="UserColumns"/> FROM users ORDER BY id ASC
     </select>
 
+    <select id="findPage" resultMap="UserResultMap">
+        SELECT <include refid="UserColumns"/> FROM users
+        <where>
+            <if test="cursor != null">id &gt; #{cursor}</if>
+            <if test="username != null">AND LOWER(username) = LOWER(#{username})</if>
+        </where>
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
 </mapper>

@@ -29,4 +29,7 @@ public interface UserMapper {
     User updateRole(@Param("id") Long id, @Param("role") String role);
 
     List<User> findAll();
+
+    List<User> findPage(@Param("cursor") Long cursor, @Param("username") String username,
+                        @Param("limit") int limit);
 }
