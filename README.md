@@ -63,7 +63,7 @@ FROM categories GROUP BY LOWER(name) HAVING COUNT(*) > 1;
 
 V6 为书签列表和分类列表分别增加复合索引。大表迁移期间创建索引会阻塞写入，建议安排低峰时段。参见 [10 万条书签的执行计划对比](back/scripts/README.md)。
 
-首页使用 `GET /api/tags/page`，支持可选参数 `categoryId`、`keyword` 和 `cursor`。响应中的 `data.items` 最多包含 24 条书签。续页时保持筛选条件不变，将 `data.nextCursor` 作为参数传回，值为 `null` 时结束。旧版全量接口仍可使用。Redis 只缓存分页查询的第一页，写事务提交后更换书签缓存版本，旧键按原 TTL 过期。
+首页使用 `GET /api/tags/page`，支持可选参数 `categoryId`、`keyword` 和 `cursor`。响应中的 `data.items` 最多包含 24 条书签。续页时保持筛选条件不变，将 `data.nextCursor` 作为参数传回，值为 `null` 时结束。旧版全量接口仍可使用。Redis 只缓存分页查询的第一页，分类和书签分别维护缓存版本。写事务提交后切换对应版本，删除分类时同时切换两个版本。并发的旧查询只会写入旧版本，旧键按原 TTL 过期。
 
 缓存使用 Redis（可选）：后端默认连接 `localhost:6379`，若本地未启动 Redis，缓存查询会自动降级为直接查询数据库。
 

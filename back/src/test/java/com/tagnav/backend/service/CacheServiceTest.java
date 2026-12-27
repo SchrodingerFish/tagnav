@@ -83,16 +83,33 @@ class CacheServiceTest {
     }
 
     @Test
-    void deletesOnlyAfterCommit() {
+    void rotatesCategoryVersionOnlyAfterCommit() {
+        when(redis.opsForValue()).thenReturn(values);
         TransactionSynchronizationManager.initSynchronization();
         try {
-            new CacheService(redis, new ObjectMapper()).evict("categories");
+            new CacheService(redis, new ObjectMapper()).invalidateCategories();
             verifyNoInteractions(redis);
             TransactionSynchronizationUtils.triggerAfterCommit();
-            verify(redis).delete("categories");
+            verify(values).set(eq("tagnav:categories:version"), any(String.class));
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    @Test
+    void lateCategoryReadCannotOverwriteTheNewList() {
+        when(redis.opsForValue()).thenReturn(values);
+        String versionKey = "tagnav:categories:version";
+        when(values.get(versionKey)).thenReturn("old", "new");
+        var cache = new CacheService(redis, new ObjectMapper());
+        cache.loadCategories(TYPE, TTL, () -> {
+            cache.invalidateCategories();
+            cache.loadCategories(TYPE, TTL, () -> List.of("new"));
+            return List.of("old");
+        });
+        verify(values).set(eq(versionKey), any(String.class));
+        verify(values).set("tagnav:categories:new:all", "[\"new\"]", TTL);
+        verify(values).set("tagnav:categories:old:all", "[\"old\"]", TTL);
     }
 
     @Test

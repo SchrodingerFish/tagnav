@@ -16,7 +16,6 @@ import java.util.function.Supplier;
 @Service
 public class CategoryService {
 
-    private static final String ALL_CATEGORIES_KEY = CacheService.CATEGORY_CACHE_PREFIX + "all";
     private static final Duration CATEGORIES_TTL = Duration.ofMinutes(30);
     private static final TypeReference<List<Category>> CATEGORY_LIST_TYPE = new TypeReference<>() {};
 
@@ -29,7 +28,7 @@ public class CategoryService {
     }
 
     public List<Category> getAllCategories() {
-        return cacheService.getOrLoad(ALL_CATEGORIES_KEY, CATEGORY_LIST_TYPE, CATEGORIES_TTL,
+        return cacheService.loadCategories(CATEGORY_LIST_TYPE, CATEGORIES_TTL,
                 categoryMapper::findAll);
     }
 
@@ -68,7 +67,7 @@ public class CategoryService {
         if (saved == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND.getCode(), "Category not found");
         }
-        evictCategoryCaches();
+        cacheService.invalidateCategories();
         return saved;
     }
 
@@ -79,12 +78,8 @@ public class CategoryService {
             getCategoryById(id);
             throw new BusinessException(ErrorCode.PARAM_ERROR.getCode(), "Cannot delete the default category");
         }
-        evictCategoryCaches();
+        cacheService.invalidateCategories();
         // Deleting a category sets tags.category_id to NULL, so cached tag lists are stale as well.
         cacheService.invalidateTags();
-    }
-
-    private void evictCategoryCaches() {
-        cacheService.evict(ALL_CATEGORIES_KEY);
     }
 }

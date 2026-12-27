@@ -21,10 +21,9 @@ import java.util.function.Supplier;
 @Service
 public class CacheService {
 
-    public static final String CATEGORY_CACHE_PREFIX = "tagnav:categories:";
-    public static final String TAG_CACHE_PREFIX = "tagnav:tags:";
+    private static final String CATEGORY_CACHE_PREFIX = "tagnav:categories:";
+    private static final String TAG_CACHE_PREFIX = "tagnav:tags:";
 
-    private static final String TAG_VERSION = TAG_CACHE_PREFIX + "version";
     private static final Logger log = LoggerFactory.getLogger(CacheService.class);
 
     private final StringRedisTemplate redisTemplate;
@@ -75,42 +74,50 @@ public class CacheService {
         });
     }
 
-    public void evict(String key) {
-        afterCommit(() -> {
-            try {
-                redisTemplate.delete(key);
-            } catch (Exception e) {
-                log.warn("Redis delete failed for key {}: {}", key, e.getMessage());
-            }
-        });
+    public <T> T loadCategories(TypeReference<T> type, Duration ttl, Supplier<T> loader) {
+        return loadVersioned(CATEGORY_CACHE_PREFIX, "all", type, ttl, loader);
     }
 
     public <T> T loadTags(String suffix, TypeReference<T> type, Duration ttl, Supplier<T> loader) {
+        return loadVersioned(TAG_CACHE_PREFIX, suffix, type, ttl, loader);
+    }
+
+    private <T> T loadVersioned(String prefix, String suffix, TypeReference<T> type, Duration ttl, Supplier<T> loader) {
+        String versionKey = prefix + "version";
         String key;
         try {
             var values = redisTemplate.opsForValue();
-            String version = values.get(TAG_VERSION);
+            String version = values.get(versionKey);
             if (version == null) {
                 // A missing version can also mean eviction. Never reuse an old namespace.
                 String fresh = UUID.randomUUID().toString();
-                version = Boolean.TRUE.equals(values.setIfAbsent(TAG_VERSION, fresh))
-                        ? fresh : values.get(TAG_VERSION);
+                version = Boolean.TRUE.equals(values.setIfAbsent(versionKey, fresh))
+                        ? fresh : values.get(versionKey);
             }
-            key = version == null ? null : TAG_CACHE_PREFIX + version + ":" + suffix;
+            key = version == null ? null : prefix + version + ":" + suffix;
         } catch (Exception e) {
-            log.warn("Redis tag read failed: {}", e.getMessage());
+            log.warn("Redis version read failed for {}: {}", versionKey, e.getMessage());
             return loader.get();
         }
         // Keep the original version even if a concurrent write committed during the load.
         return key == null ? loader.get() : getOrLoad(key, type, ttl, loader);
     }
 
+    public void invalidateCategories() {
+        invalidate(CATEGORY_CACHE_PREFIX);
+    }
+
     public void invalidateTags() {
+        invalidate(TAG_CACHE_PREFIX);
+    }
+
+    private void invalidate(String prefix) {
+        String versionKey = prefix + "version";
         afterCommit(() -> {
             try {
-                redisTemplate.opsForValue().set(TAG_VERSION, UUID.randomUUID().toString());
+                redisTemplate.opsForValue().set(versionKey, UUID.randomUUID().toString());
             } catch (Exception e) {
-                log.warn("Redis tag invalidation failed: {}", e.getMessage());
+                log.warn("Redis invalidation failed for {}: {}", versionKey, e.getMessage());
             }
         });
     }

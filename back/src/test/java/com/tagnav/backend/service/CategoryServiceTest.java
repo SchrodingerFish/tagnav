@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -51,8 +50,7 @@ class CategoryServiceTest {
     @Test
     void getAllCategoriesReturnsCachedCategories() {
         List<Category> cached = List.of(category(1L, "Default", true));
-        when(cacheService.<List<Category>>getOrLoad(eq(CacheService.CATEGORY_CACHE_PREFIX + "all"),
-                any(), eq(Duration.ofMinutes(30)), any())).thenReturn(cached);
+        when(cacheService.<List<Category>>loadCategories(any(), eq(Duration.ofMinutes(30)), any())).thenReturn(cached);
 
         List<Category> result = categoryService.getAllCategories();
 
@@ -63,8 +61,8 @@ class CategoryServiceTest {
     @Test
     void getAllCategoriesFallsBackToDatabaseOnCacheMiss() {
         List<Category> fromDb = List.of(category(1L, "Default", true));
-        when(cacheService.<List<Category>>getOrLoad(anyString(), any(), eq(Duration.ofMinutes(30)), any()))
-                .thenAnswer(call -> call.<Supplier<List<Category>>>getArgument(3).get());
+        when(cacheService.<List<Category>>loadCategories(any(), eq(Duration.ofMinutes(30)), any()))
+                .thenAnswer(call -> call.<Supplier<List<Category>>>getArgument(2).get());
         when(categoryMapper.findAll()).thenReturn(fromDb);
 
         List<Category> result = categoryService.getAllCategories();
@@ -101,7 +99,7 @@ class CategoryServiceTest {
         categoryService.deleteCategory(2L);
 
         verify(categoryMapper).delete(2L);
-        verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
+        verify(cacheService).invalidateCategories();
         verify(cacheService).invalidateTags();
     }
 
@@ -145,7 +143,7 @@ class CategoryServiceTest {
         assertEquals("Reading", captor.getValue().getName());
         assertFalse(captor.getValue().getIsSystem());
         verify(categoryMapper, never()).findById(any());
-        verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
+        verify(cacheService).invalidateCategories();
     }
 
     @Test
@@ -168,7 +166,7 @@ class CategoryServiceTest {
         assertEquals(2L, input.getId());
         assertEquals("Tools", input.getName());
         verify(categoryMapper, never()).findById(any());
-        verify(cacheService).evict(CacheService.CATEGORY_CACHE_PREFIX + "all");
+        verify(cacheService).invalidateCategories();
     }
 
     @Test
